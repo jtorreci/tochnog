@@ -21,7 +21,7 @@
   `control_print_beam_force_moment`).
 - Registered in `database.cc`: CONTROL_PRINT_MATERI_STRESS_FORCE
   (INTEGER, length 1 = the method). Enum + PRIMARY (the -primary
-  switch) in `tochnog.h` / `tochnog-mod.h` in sync.
+  switch) in `tochnog.h` in sync.
   `print_materi_stress_force.o` and `calcul_force.o` added to the
   makefile.
 

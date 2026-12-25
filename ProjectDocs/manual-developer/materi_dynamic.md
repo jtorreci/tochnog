@@ -4,7 +4,7 @@ Developer notes for the dynamics blending factor.
 
 ## Where
 
-- `tochnog.h` / `tochnog-mod.h`: `MATERI_DYNAMIC` record enum (global, no
+- `tochnog.h`: `MATERI_DYNAMIC` record enum (global, no
   index) next to `CONTROL_MATERI_DYNAMIC`.
 - `database.cc` `db_initialize()`: `materi_dynamic` registered as a
   DOUBLE_PRECISION global record (`no_index = 1`, class CONTROL).
@@ -98,7 +98,7 @@ change; the numbers below are the full measured mechanism):
   `CONTROL_MATERI_DYNAMIC` at `ICONTROL` overrules it; `*specified` = 1
   when one of the two records applies. Returns 1 while
   `disp_primary_reference == -YES` (the f=1 auxiliary reassembly of the
-  displacement-primary scheme). Declared in `tochnog.h` / `tochnog-mod.h`.
+  displacement-primary scheme). Declared in `tochnog.h`.
 - Readers: `so.cc` `disp_primary_gate()` (requires `specified` and
   0 <= f < 1; the old exclusion of `CONTROL_MATERI_DYNAMIC` is gone) and
   `solve()` (`disp_primary_f`); `truss.cc` (reference-configuration test

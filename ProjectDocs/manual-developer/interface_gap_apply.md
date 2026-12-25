@@ -2,7 +2,7 @@
 
 ## Implementation
 
-- **Enum**: `INTERFACE_GAP_APPLY` (`tochnog.h` / `tochnog-mod.h`), after
+- **Enum**: `INTERFACE_GAP_APPLY` (`tochnog.h`), after
   `GROUP_INTERFACE_GAP`.
 - **Record** (`database.cc`): INTEGER, length 1, `no_index 1`, CONTROL.
 - **Consumer**: `interface_element()` (`interface.cc`): with `-no` the

@@ -4,7 +4,7 @@
 
 - `database.cc` — `GROUP_TRUSS_ELASTI_ELONGATION_FORCE_DIAGRAM`
   (DOUBLE_PRECISION, DATA_ITEM_SIZE, class TRUSS, requires GROUP_TYPE);
-  enum after `GROUP_TRUSS_YOUNG` in `tochnog.h` / `tochnog-mod.h`.
+  enum after `GROUP_TRUSS_YOUNG` in `tochnog.h`.
 - `truss.cc` — `truss()`: after the elastic update
   `new_truss_force = old + k * incremental_length`, the diagram replaces
   the force with `table_xy(l)`, l = (new_length - initial_length) /

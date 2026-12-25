@@ -2,7 +2,7 @@
 
 ## Files and functions
 
-- `tochnog.h` / `tochnog-mod.h` — enum value `PRISM18` appended before
+- `tochnog.h` — enum value `PRISM18` appended before
   `LAST_DUMMY` (same position in both headers); prototype of
   `prism18_shape()`.
 - `database.cc` — `name[PRISM18] = "prism18"` next to `PRISM15` (only the

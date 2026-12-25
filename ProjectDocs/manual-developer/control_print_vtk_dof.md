@@ -9,8 +9,7 @@
 - **Keyword**: `control_print_vtk_dof` (data_class CONTROL, type INTEGER,
   data_length DATA_ITEM_SIZE, fixed_length 0) registered in `database.cc`,
   with `data_required = CONTROL_PRINT_VTK`.
-- **New enum**: `CONTROL_PRINT_VTK_DOF` in `tochnog.h` / `tochnog-mod.h`
-  (kept in sync), right after `CONTROL_PRINT_VTK`.
+- **New enum**: `CONTROL_PRINT_VTK_DOF` in `tochnog.h`, right after `CONTROL_PRINT_VTK`.
 - **Three write loops respect the filter**:
   1. Primary unknowns (SCALARS/VECTORS/TENSORS headers + node data).
   2. Vector/tensor component scalars.

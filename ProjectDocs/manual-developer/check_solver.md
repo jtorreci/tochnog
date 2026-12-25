@@ -15,7 +15,7 @@
 - `database.cc:297-300` — keyword registration:
   `strcpy(name[CHECK_SOLVER],"check_solver")`, `type = DOUBLE_PRECISION`,
   `data_length = 1`, `no_index[CHECK_SOLVER] = 1`.
-- Enum `CHECK_SOLVER` in `tochnog.h:169` / `tochnog-mod.h:162` (must stay in sync).
+- Enum `CHECK_SOLVER` in `tochnog.h:169`.
 
 ## Detalles de implementación
 

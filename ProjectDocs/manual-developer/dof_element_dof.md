@@ -1,6 +1,6 @@
 # dof_element_dof (developer)
 
-- Enum `DOF_ELEMENT_DOF` (`tochnog.h` / `tochnog-mod.h`, before `LAST_DUMMY`),
+- Enum `DOF_ELEMENT_DOF` (`tochnog.h`, before `LAST_DUMMY`),
   registered in `database.cc` next to `DOF_TYPE`: INTEGER, length `nuknwn`
   (one per dof slot, like `DOF_LABEL`), `print_only`, `no_index`, class DOF.
 - Filled in `input.cc` `input()` right after the `DOF_LABEL` / `DOF_TYPE` /

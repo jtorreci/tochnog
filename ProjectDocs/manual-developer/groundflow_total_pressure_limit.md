@@ -2,7 +2,7 @@
 
 ## Files and functions
 
-- `tochnog.h` / `tochnog-mod.h` — enum `GROUNDFLOW_TOTAL_PRESSURE_LIMIT`
+- `tochnog.h` — enum `GROUNDFLOW_TOTAL_PRESSURE_LIMIT`
   (after `GROUNDFLOW_SEEPAGE_NODE`; both headers in sync) and declaration
   of `double groundflow_total_pressure_limit( void )`.
 - `database.cc` — keyword registration: `DOUBLE_PRECISION`,

@@ -5,7 +5,7 @@
 `materi_strain_plasti_cap` (manual Professional 4.35) adds the plastic
 strain `eps_kl_plas` **specifically for the cap models** to the
 `node_dof` records. It is the same 6-component tensor layout as
-[`materi_strain_plasti`](materi_strain_plasti.md) but with its own
+`materi_strain_plasti` but with its own
 dedicated dof (basenames `eppcaxx eppcaxy eppcaxz eppcayy
 eppcayz eppcazz`), so it can be printed/plotted independently of the
 plastic strain of other laws. The dof accumulates the plastic strain

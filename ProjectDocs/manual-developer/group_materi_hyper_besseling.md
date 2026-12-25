@@ -62,6 +62,5 @@
   entries.
 - `W` is clamped to `>=0`; this makes the tangent zero under severe
   compression where the exact energy would turn negative.
-- The enum + `strcpy` registration is duplicated between `tochnog.h` and
-  `tochnog-mod.h` (project-wide convention; a single shared enum would remove
+- The enum + `strcpy` registration is duplicated between `tochnog.h` (project-wide convention; a single shared enum would remove
   the drift risk).

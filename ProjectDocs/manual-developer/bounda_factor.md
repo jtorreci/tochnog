@@ -7,7 +7,6 @@
   `array_set`) and application in the time branch of the node loop
   (lines 450–459 and 468).
 - `tochnog.h` — enum `BOUNDA_FACTOR` (line 138).
-- `tochnog-mod.h` — mirror enum `BOUNDA_FACTOR` (line 131).
 - `database.cc` — keyword registration (lines 166–170).
 
 ## Implementation details

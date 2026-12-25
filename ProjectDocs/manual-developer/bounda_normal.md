@@ -12,7 +12,6 @@
   `bounda_normal`, `type = DOUBLE_PRECISION`, `data_length = 3`,
   `data_class = BOUNDA`, `data_required = BOUNDA_UNKNOWN`.
 - `tochnog.h` — enum `BOUNDA_NORMAL` (line 145).
-- `tochnog-mod.h` — mirror enum `BOUNDA_NORMAL` (line 138), must stay in sync.
 
 ## Implementation details
 

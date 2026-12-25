@@ -62,7 +62,7 @@
   and geometry lists are `DATA_ITEM_SIZE`, variable length (before U7
   `_element_group_truss` had a fixed length 1); marker
   `mpc_from_truss_distribute_mpc` (INTEGER, 1).
-- `tochnog.h` / `tochnog-mod.h` — enums after
+- `tochnog.h` — enums after
   `CONTROL_MESH_TRUSS_DISTRIBUTE_MPC_ELEMENT_GROUP_TRUSS`; prototype in
   `tochnog.h`.
 - `scripts/build_safe.sh` — `td_check` (trusses with their groups and the

@@ -63,7 +63,7 @@ except the curved quadratic sides (see below).
 
 ## Implementation
 
-- `tochnog.h` / `tochnog-mod.h`: enum `ELEMENT_NORMAL` appended before
+- `tochnog.h`: enum `ELEMENT_NORMAL` appended before
   `LAST_DUMMY` (both headers in sync); prototypes `element_normal_set()`,
   `element_normal_needed()`, `element_normal_automatic()` next to
   `area_node_dataitem()`.

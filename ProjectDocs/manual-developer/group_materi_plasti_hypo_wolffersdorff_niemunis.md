@@ -3,7 +3,7 @@
 ## Where
 
 - `database.cc`: `GROUP_MATERI_PLASTI_HYPO_WOLFFERSDORFF_NIEMUNIS` (DOUBLE,
-  2, MATERI); enums in `tochnog.h` / `tochnog-mod.h`; `check.cc` requires
+  2, MATERI); enums in `tochnog.h`; `check.cc` requires
   `materi_stress` and the hypo history, as the base record.
 - `hypoplas.cc` `hypoplasticity()`: reads nu z into the thread-local
   `hypo_niemunis_on`, `hypo_niemunis_nu`, `hypo_niemunis_z` (defined in

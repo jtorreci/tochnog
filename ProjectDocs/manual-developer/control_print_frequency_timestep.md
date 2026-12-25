@@ -33,7 +33,7 @@
 
 - `CONTROL_PRINT_FREQUENCY_TIMESTEP` y
   `CONTROL_PRINT_FREQUENCY_TIMESTEP_COUNT` (bloque CONTROL_PRINT, tras
-  CONTROL_PRINT_DOF_ID) en `tochnog.h` / `tochnog-mod.h` (sync).
+  CONTROL_PRINT_DOF_ID) en `tochnog.h` (sync).
 
 ## GOTCHA del test (secuencia de pasos del GNU)
 

@@ -5,7 +5,7 @@
 - `mesh.cc` — `mesh_correct_interfaces()`: called from `top.cc`
   `step_start()` on every step, right after `interface_convert()`.
 - `database.cc` — `MESH_CORRECT` (INTEGER, 1, `no_index`; F5 T4 U5d).
-  Enum after `ELEMENT_BOUNDARY` in `tochnog.h` / `tochnog-mod.h`.
+  Enum after `ELEMENT_BOUNDARY` in `tochnog.h`.
 
 ## Implementation details
 

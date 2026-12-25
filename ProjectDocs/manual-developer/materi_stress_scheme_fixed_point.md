@@ -2,7 +2,7 @@
 
 **Status**: implemented 2026-08-28 (branch `documentation-improvement`).
 Companion docs: `ProjectDocs/DIAG-SOLVE-MIXTO.md` (§12: the exact
-mechanism and the fix), `ProjectDocs/VALIDACION-PROFESIONAL.md` (§9:
+mechanism and the fix), `ProjectDocs/archive/VALIDACION-PROFESIONAL.md` (§9:
 the post-fix arness), `ProjectDocs/SEGUIMIENTO-CONVERGENCIA.md`.
 
 ## What this document covers
@@ -128,7 +128,7 @@ purely an OUTPUT improvement.
 Note: `materi()` and `general()` gained the `ipoint` parameter (the
 integration-point index of the current call) and `materi()` also the
 `new_dof[]` array (the current velocity iterate, needed for the
-`K_shear*v` product). Signatures updated in tochnog.h/tochnog-mod.h and
+`K_shear*v` product). Signatures updated in tochnog.h and
 the calls in elem.cc.
 
 ## Verification
@@ -167,7 +167,7 @@ the calls in elem.cc.
 - `general.cc` — inertia weight for the MATERI_STRESS dofs (D-b);
   `npoint`/`ipoint` parameters.
 - `miscel.cc` — `sri_stress_recovery_weight()`.
-- `tochnog.h` / `tochnog-mod.h` — signatures.
+- `tochnog.h` — signatures.
 - `elem.cc` — call sites with the new parameters.
 - `scripts/build_safe.sh` — qsri_beam2d_sri check updated to the fixed
   0.9375x moment.

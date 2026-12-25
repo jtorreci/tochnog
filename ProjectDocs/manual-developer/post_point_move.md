@@ -10,7 +10,7 @@
 - `database.cc:3677-3681` — keyword registration:
   `strcpy(name[POST_POINT_MOVE], "post_point_move")`, type `INTEGER`,
   `data_length = 1`, `no_index = 1`, class `POST`.
-- Enum `POST_POINT_MOVE` in `tochnog.h` / `tochnog-mod.h`.
+- Enum `POST_POINT_MOVE` in `tochnog.h`.
 
 ## Detalles de implementación
 

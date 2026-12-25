@@ -4,8 +4,7 @@
 
 - `database.cc` — `BOUNDA_BASELINE_CORRECTION` (DOUBLE_PRECISION, 2, no
   index), `BOUNDA_BASELINE_CORRECTION_PARAMETERS` (DOUBLE_PRECISION, 3,
-  class BOUNDA); enums after `BOUNDA_TIME_SMC_UNITS` in `tochnog.h` /
-  `tochnog-mod.h`.
+  class BOUNDA); enums after `BOUNDA_TIME_SMC_UNITS` in `tochnog.h`.
 - `bounda.cc`:
   - `bounda_baseline_table()`: the value of a time-value bounda_time table
     (same interpolation as the time loop of `bounda()`, 0 outside).

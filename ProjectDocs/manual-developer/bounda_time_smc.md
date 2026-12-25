@@ -2,7 +2,7 @@
 
 ## Where
 
-- `tochnog.h`/`tochnog-mod.h`: the BOUNDA_TIME_SMC, BOUNDA_TIME_SMC_OFFSET and
+- `tochnog.h`: the BOUNDA_TIME_SMC, BOUNDA_TIME_SMC_OFFSET and
   BOUNDA_TIME_SMC_UNITS enums.
 - `database.cc`: registration (INTEGER switch, DOUBLE offset, DOUBLE x2 units, class BOUNDA).
 - `bounda.cc`:

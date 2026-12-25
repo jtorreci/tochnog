@@ -7,7 +7,7 @@
   control index has the record.
 - `database.cc` — `CONTROL_MESH_DUPLICATE_ELEMENT_GROUP` (INTEGER, 2,
   CONTROL; F5 T4 U5c). Enum after `CONTROL_MESH_REMOVE_GEOMETRY` in
-  `tochnog.h` / `tochnog-mod.h`.
+  `tochnog.h`.
 
 ## Implementation details
 

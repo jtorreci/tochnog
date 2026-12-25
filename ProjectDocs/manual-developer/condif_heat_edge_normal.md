@@ -2,7 +2,7 @@
 
 ## Files and functions
 
-- `tochnog.h` / `tochnog-mod.h` — enums `CONDIF_HEAT_EDGE_NORMAL` and
+- `tochnog.h` — enums `CONDIF_HEAT_EDGE_NORMAL` and
   its 10 companions (headers in sync).
 - `database.cc` — 11 registrations (master DOUBLE, 1 value; companions
   cross-required to the master, same shapes as the

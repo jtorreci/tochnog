@@ -36,7 +36,7 @@ Audit cluster K22 (`AUDIT-ALL-VARIABLES-2026.md`), fixed 2026-09-29.
     (average of the nodal `groundflow_phreatic_coord` totals, wet if < 0)
     now also runs when `groundflow_static_pressure_group()` is true. The
     old `NODE_PHREATICLEVEL` branch stays for the other cases.
-- `tochnog.h` / `tochnog-mod.h` — prototypes of
+- `tochnog.h` — prototypes of
   `groundflow_static_pressure_active()` (was local to `calcul.cc`) and
   `groundflow_static_pressure_group()`, same place in both headers.
 

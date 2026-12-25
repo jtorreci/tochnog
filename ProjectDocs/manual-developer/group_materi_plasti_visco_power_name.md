@@ -4,7 +4,7 @@
 
 - `database.cc`: `GROUP_MATERI_PLASTI_VISCO_POWER_NAME` (INTEGER list,
   DATA_ITEM_SIZE, not fixed) and `GROUP_MATERI_PLASTI_VISCO_POWER_VALUE`
-  (DOUBLE list); enums in `tochnog.h` / `tochnog-mod.h`.
+  (DOUBLE list); enums in `tochnog.h`.
 - `stress.cc` `set_stress()`: read after `GROUP_MATERI_PLASTI_VISCO_POWER`
   (else-if, so that record wins). `visco_named` keeps `viscoplasti` 0 until
   the first yield test of a plastic loop pass (`plasti_iter==1`, after

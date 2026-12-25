@@ -30,7 +30,7 @@ geometry` (6.231). F5 T4 U9e.
   `ELEMENT_REMOVE_INACTIVE_NODE` (DOUBLE `2*MNOL*MDIM`, `NODE` then
   `NODE_START_REFINED` of its nodes), class ELEMENT, no `data_required`
   (the `ELEMENT` record is absent), no `version_all`.
-- `tochnog.h` / `tochnog-mod.h` — the seven enums after
+- `tochnog.h` — the seven enums after
   `ELEMENT_MAP_NODE`.
 - `makefile`, `makefile - Windows-Mingw64` — `mesh_remove` object.
 

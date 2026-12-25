@@ -61,5 +61,5 @@ package lives).
 | `03-papers.md` | The three paper lines and the evidence behind them |
 | (repo) `SEGUIMIENTO-CONVERGENCIA.md` | Full verification log of every implemented feature (Spanish) |
 | (repo) `DIAG-SOLVE-MIXTO.md` | The paper-grade solver diagnosis (English, 600+ lines) |
-| (repo) `VALIDACION-PROFESIONAL.md` | The GNU ↔ Professional comparison harness and tables |
+| (repo) `archive/VALIDACION-PROFESIONAL.md` | The GNU ↔ Professional comparison harness and tables |
 | (repo) `manual-user/`, `manual-developer/` | Per-feature manuals (English) |

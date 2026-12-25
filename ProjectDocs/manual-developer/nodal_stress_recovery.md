@@ -57,7 +57,7 @@ element; `node_dof` is `0.6` on the shared nodes and keeps its reset value
 ## Implementation
 
 - `polynom.cc` — new global `stress_recovery_absolute` (declared in
-  `tochnog.h` / `tochnog-mod.h`).
+  `tochnog.h`).
 - `general.cc` `general()` — sets the global (since F4 T6f C72,
   2026-10-13, `c1a1ae9`; before, a convected stress dof also cleared it):
 
@@ -519,7 +519,7 @@ rule table per element).
 - `materi.cc` — `materi()`, the stress-dof block
 - `elem.cc` — `elem()`, the `ELEMENT_DELETE_FACTOR` block
 - `polynom.cc` — `stress_recovery_absolute`
-- `tochnog.h` / `tochnog-mod.h` — the extern declaration
+- `tochnog.h` — the extern declaration
 - `miscel.cc` — `sri_stress_recovery_weight()` (2026-09-13; simplex and
   1-point bar2 arithmetic mean F4 T6f, 2026-10-11), `recovery_fit_kind()`,
   `recovery_fit_shape()`, `recovery_fit_build()`, `recovery_fit_factor()`

@@ -9,7 +9,7 @@
     geometry index).
   - `PROJECT_INSIDE` (INTEGER pure name entry for the `-project_inside`
     keyword value).
-  Enums appended in `tochnog.h`/`tochnog-mod.h` (same enum, same
+  Enums appended in `tochnog.h` (same enum, same
   order).
 - Consumption in `geometry()` (`geometry.cc`), at the head of the
   per-entity loop:

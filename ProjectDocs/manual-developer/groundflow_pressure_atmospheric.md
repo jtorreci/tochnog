@@ -9,7 +9,7 @@ this change only documents and verifies it — no code was modified.
 - `database.cc:2476-2480` — keyword registration: `DOUBLE_PRECISION`,
   `data_length = 1`, `no_index = 1` (single global value), 
   `data_class = GROUNDFLOW`.
-- `tochnog.h:547` / `tochnog-mod.h:521` — enum
+- `tochnog.h:547` — enum
   `GROUNDFLOW_PRESSURE_ATMOSPHERIC` (the two headers must stay in sync).
 - `groundfl.cc` — `groundflow_phreatic_coord()`:
   - Reads the keyword with `GET_IF_EXISTS` (line 226); local default 0.

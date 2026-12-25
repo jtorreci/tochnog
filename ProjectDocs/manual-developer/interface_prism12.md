@@ -33,7 +33,7 @@ PRISM12-INTERFACE, 2026-12-06.
 - `top.cc` — the interface record lengths use the maximum
   `interface_npoint()` over the interface elements.
 - `data.cc` — the strain / force reset loops use `interface_npoint()`.
-- `tochnog.h`, `tochnog-mod.h` — prototype of `interface_npoint()`.
+- `tochnog.h` — prototype of `interface_npoint()`.
 
 ## Hardcoded data
 

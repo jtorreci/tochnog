@@ -13,7 +13,6 @@
   `bounda_dof_cylindrical`, `type = DOUBLE_PRECISION`, `data_length = 6`,
   `data_class = BOUNDA`, `data_required = BOUNDA_DOF`.
 - `tochnog.h` — enum `BOUNDA_DOF_CYLINDRICAL` (line 144).
-- `tochnog-mod.h` — mirror enum `BOUNDA_DOF_CYLINDRICAL` (line 137), must stay in sync.
 
 ## Implementation details
 

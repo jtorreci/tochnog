@@ -5,7 +5,7 @@ The integration-point storage of `options_element_dof` /
 documented together with the new nodal `element_dof` in
 [element_dof.md](element_dof.md).
 
-- Enum `ELEMENT_INTPNT_DOF` (`tochnog.h` / `tochnog-mod.h`, before
+- Enum `ELEMENT_INTPNT_DOF` (`tochnog.h`, before
   `LAST_DUMMY`), registered in `database.cc` ("element_intpnt_dof", DOUBLE,
   `npointmax*nuknwn`, `version_all`, not fixed length).
 - Written by `elem.cc` (`npoint*nuknwn`, VERSION_NEW), read by `elem.cc`,

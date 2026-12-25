@@ -3,8 +3,7 @@
 ## Implementación
 
 - **Keyword**: `slide_axisymmetric` (INTEGER, length 1, data_class SLIDE),
-  registered in `database.cc`. Enum `SLIDE_AXISYMMETRIC` in `tochnog.h` /
-  `tochnog-mod.h` (alphabetical order, before `SLIDE_FRICTION`).
+  registered in `database.cc`. Enum `SLIDE_AXISYMMETRIC` in `tochnog.h` (alphabetical order, before `SLIDE_FRICTION`).
 - **Ley**: in `slide()` (`slide.cc`), when `slide_axisymmetric == -YES`, the
   friction force `slide_force = friction * Fn` is scaled by `2*pi*r`, with
   `r = NODE[inod][0]` (the radial distance to the symmetry axis, the

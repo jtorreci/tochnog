@@ -2,7 +2,7 @@
 
 ## Files and functions
 
-- `tochnog.h` / `tochnog-mod.h` — switch enums `COSINUS`, `SINUS`,
+- `tochnog.h` — switch enums `COSINUS`, `SINUS`,
   `TANGENT` (alphabetical positions; headers in sync) and data item enum
   `CHANGE_DATAITEM_TIME_METHOD`.
 - `database.cc` — keyword registration (`INTEGER`, `data_length = 1`,

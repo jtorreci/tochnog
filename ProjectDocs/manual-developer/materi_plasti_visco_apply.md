@@ -2,7 +2,7 @@
 
 ## Implementation
 
-- **Enum**: `MATERI_PLASTI_VISCO_APPLY` (`tochnog.h` / `tochnog-mod.h`),
+- **Enum**: `MATERI_PLASTI_VISCO_APPLY` (`tochnog.h`),
   after `MATERI_PLASTI_TENSION_APPLY`.
 - **Record** (`database.cc`): INTEGER, length 1, `no_index 1`, CONTROL.
 - **Gate**: `set_stress()` (`stress.cc`) sets `viscoplasti = 0` when

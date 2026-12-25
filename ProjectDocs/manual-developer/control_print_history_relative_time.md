@@ -26,7 +26,7 @@
 ## Enums nuevos
 
 - `CONTROL_PRINT_HISTORY_RELATIVE_TIME` (bloque CONTROL_PRINT, tras
-  `CONTROL_PRINT_HISTORY_SMOOTH`) en `tochnog.h` / `tochnog-mod.h`
+  `CONTROL_PRINT_HISTORY_SMOOTH`) en `tochnog.h`
   (sync).
 
 ## Pendiente

@@ -7,8 +7,7 @@
     length 1, class MATERI, requires `GROUP_TYPE`.
   - `MATERI_PLASTI_MAXIMUM_ITERATIONS` (F5 T3 B, manual Professional
     6.804): INTEGER, length 1, class MATERI, `no_index`.
-- The enum `MATERI_PLASTI_MAXIMUM_ITERATIONS` is appended in `tochnog.h` /
-  `tochnog-mod.h` (F5 T3 B block).
+- The enum `MATERI_PLASTI_MAXIMUM_ITERATIONS` is appended in `tochnog.h` (F5 T3 B block).
 - `stress.cc`, routine `stress()`: the block that sets `max_plasti_iter`.
 
 ## Implementation details

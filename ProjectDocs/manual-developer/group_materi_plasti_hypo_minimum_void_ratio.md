@@ -4,7 +4,7 @@
 
 - `database.cc`: `GROUP_MATERI_PLASTI_HYPO_MINIMUM_VOID_RATIO` (F5 T3 C1,
   DOUBLE, length 1, class MATERI, requires `GROUP_TYPE`). Enum appended in
-  `tochnog.h` / `tochnog-mod.h`.
+  `tochnog.h`.
 - `hypoplas.cc`, `hypoplasticity()`: reads the record for the group into
   the thread-local `hypo_minimum_void_ratio` and sets
   `hypo_minimum_void_ratio_on`.

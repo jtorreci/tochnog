@@ -6,8 +6,7 @@
   `eptkc_indx`. It adds one SCALAR dof of type `-MATERI_STRAIN_TOTAL_COMPRESSION_KAPPA`. A check
   after the initia part requires `materi_strain_total`
   (check_unknown ... CHECK_USAGE_AND_ERROR).
-- **Declarations:** the enum and globals are in `tochnog.h` /
-  `tochnog-mod.h` / `initia.cc`.
+- **Declarations:** the enum and globals are in `tochnog.h` / `initia.cc`.
 - **Labels:** `database.cc` gives the label `strtocokap` and the name.
 - **Fill:** `materi.cc`, "Total strain kappas" block before the C68
   integration-point states. The measures of the symmetric `new_ept` are

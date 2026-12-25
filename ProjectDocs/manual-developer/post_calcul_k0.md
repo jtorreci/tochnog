@@ -2,7 +2,7 @@
 
 ## Implementation
 
-- Enums appended in `tochnog.h`/`tochnog-mod.h` (same enum, same
+- Enums appended in `tochnog.h` (same enum, same
   order): `K0` (the `-k0` operator token, registered in `database.cc`
   as an INTEGER pure name entry) and `K0_SIG` (the output item name
   `k0_sig`, resolved by `target_item`).

@@ -17,7 +17,7 @@
 - `database.cc`: `MESH_BOUNDARY` (INTEGER, length 1, no index) and
   `ELEMENT_BOUNDARY` (INTEGER, length 1, class ELEMENT, required ELEMENT).
   `NODE_BOUNDARY` existed already.
-- Enums appended before `LAST_DUMMY` in `tochnog.h` / `tochnog-mod.h`.
+- Enums appended before `LAST_DUMMY` in `tochnog.h`.
 
 ## Implementation details
 

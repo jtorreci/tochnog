@@ -4,7 +4,7 @@
 
 - Keyword `group_truss_initial_force` (DOUBLE_PRECISION, one value,
   class TRUSS) registered in `database.cc`; enum
-  `GROUP_TRUSS_INITIAL_FORCE` appended in `tochnog.h`/`tochnog-mod.h`
+  `GROUP_TRUSS_INITIAL_FORCE` appended in `tochnog.h`
   (same enum, same order).
 - Read in `truss()` (`truss.cc`) with the other `group_truss_*` records
   (GET_IF_EXISTS, default 0).

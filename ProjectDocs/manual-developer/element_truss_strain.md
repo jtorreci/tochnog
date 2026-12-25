@@ -11,7 +11,7 @@
   `ELEMENT_TRUSS_FORCE` (no allocation inside the parallel element loop).
 - `database.cc`: DOUBLE_PRECISION, length 1, `version_all`, class ELEMENT;
   the step-end version copy promotes them like the truss force.
-- Enums appended before `LAST_DUMMY` in `tochnog.h` / `tochnog-mod.h`.
+- Enums appended before `LAST_DUMMY` in `tochnog.h`.
 
 ## Notes
 

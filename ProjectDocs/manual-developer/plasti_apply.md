@@ -2,8 +2,7 @@
 
 ## Implementation
 
-- **Enums**: `CONTROL_PLASTI_APPLY`, `PLASTI_APPLY` in `tochnog.h` /
-  `tochnog-mod.h` (in sync), after `MATERI_FAILURE_APPLY` in the CONTROL
+- **Enums**: `CONTROL_PLASTI_APPLY`, `PLASTI_APPLY` in `tochnog.h`, after `MATERI_FAILURE_APPLY` in the CONTROL
   block.
 - **Records** (`database.cc`): `control_plasti_apply` INTEGER 1, class
   CONTROL (indexed); `plasti_apply` INTEGER 1, class CONTROL, `no_index 1`.

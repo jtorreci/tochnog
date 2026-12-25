@@ -21,7 +21,7 @@
     records target-geometry están activos y los base no, se copian.
 - **Enums**: `CONTACT_APPLY`, `CONTACT_PLASTI_FRICTION`,
   `CONTACT_TARGET_ELEMENT_GROUP`, `CONTACT_TARGET_GEOMETRY`,
-  `CONTACT_TARGET_GEOMETRY_SWITCH` en `tochnog.h`/`tochnog-mod.h`
+  `CONTACT_TARGET_GEOMETRY_SWITCH` en `tochnog.h`
   (alfabético).
 
 ## Validación

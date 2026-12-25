@@ -2,7 +2,7 @@
 
 ## Files and functions
 
-- `tochnog.h` / `tochnog-mod.h` — enum `CONTACT_HEAT_GENERATION` (right
+- `tochnog.h` — enum `CONTACT_HEAT_GENERATION` (right
   after the legacy `CONTACT_HEATGENERATION`; headers in sync).
 - `database.cc` — keyword registration after the legacy one:
   `DOUBLE_PRECISION`, `data_length = 1`, `no_index = 1`,

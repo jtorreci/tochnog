@@ -14,8 +14,7 @@
   - `control_print_interface_stress_3d_geometry` (INTEGER, length 2),
     `_3d_order` (INTEGER, length 1) — registered but not used.
 - **New enums**: `CONTROL_PRINT_INTERFACE_STRESS`,
-  `_2D_COORDINATES`, `_3D_GEOMETRY`, `_3D_ORDER` in `tochnog.h` /
-  `tochnog-mod.h`, between `CONTROL_PRINT_HISTORY_SMOOTH` and
+  `_2D_COORDINATES`, `_3D_GEOMETRY`, `_3D_ORDER` in `tochnog.h`, between `CONTROL_PRINT_HISTORY_SMOOTH` and
   `CONTROL_PRINT_MATLAB`.
 
 ## Algoritmo (2D)

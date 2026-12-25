@@ -3,8 +3,7 @@
 ## Where
 
 - `database.cc`: record `GROUP_MATERI_PLASTI_RESIDUAL_STIFFNESS`
-  (DOUBLE, length 1, MATERI, `GROUP_TYPE`); enum appended in `tochnog.h` /
-  `tochnog-mod.h`.
+  (DOUBLE, length 1, MATERI, `GROUP_TYPE`); enum appended in `tochnog.h`.
 - `stress.cc` `set_stress()`: the flag `plastic_ip` is set when the first
   yield test starts plastic iterations (`plasti_iter==1`, `f>=EPS_F`) and
   when the K13 direct cut stores a plastic strain. Before the material

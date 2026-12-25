@@ -5,8 +5,7 @@
 - Keyword `control_print_vtk_coord` (data_class CONTROL, type INTEGER,
   data_length 1) registered in `database.cc` with
   `data_required = CONTROL_PRINT_VTK`.
-- Enum `CONTROL_PRINT_VTK_COORD` in `tochnog.h` / `tochnog-mod.h`
-  (kept in sync), right after `CONTROL_PRINT_VTK`.
+- Enum `CONTROL_PRINT_VTK_COORD` in `tochnog.h`, right after `CONTROL_PRINT_VTK`.
 - Read in `print_vtk()` (`print_vt.cc`) through `print_option(
   PRINT_VTK_COORD, CONTROL_PRINT_VTK_COORD, icontrol, -YES )`: the control
   record overrules the global `print_vtk_coord`.

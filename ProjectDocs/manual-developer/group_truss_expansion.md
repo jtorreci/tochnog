@@ -4,7 +4,7 @@
 
 - Keyword `group_truss_expansion` (DOUBLE_PRECISION, one value, class
   TRUSS) registered in `database.cc`; enum `GROUP_TRUSS_EXPANSION`
-  appended in `tochnog.h`/`tochnog-mod.h` (same enum, same order).
+  appended in `tochnog.h` (same enum, same order).
 - Read in `truss()` (`truss.cc`) together with the other `group_truss_*`
   records (GET_IF_EXISTS, defaults to 0 = no thermal expansion).
 - The thermal correction is subtracted from the incremental length

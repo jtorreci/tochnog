@@ -6,7 +6,6 @@
   read of the keyword (lines 175–176, `GET_IF_EXISTS`) and use in the node
   loop, `use_geom` branch (lines 319–321).
 - `tochnog.h` — enum `BOUNDA_GEOMETRY_METHOD` (line 141).
-- `tochnog-mod.h` — mirror enum `BOUNDA_GEOMETRY_METHOD` (line 134).
 - `database.cc` — keyword registration (lines 183–186).
 
 ## Implementation details

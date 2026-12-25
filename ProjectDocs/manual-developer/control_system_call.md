@@ -4,7 +4,7 @@
 
 - Record `CONTROL_SYSTEM_CALL` (INTEGER, data_length 1, data_class CONTROL;
   `database.cc` after `CONTROL_SUPPORT_EDGE_NORMAL_STIFFNESS_FREEZE`, enum in
-  `tochnog.h` / `tochnog-mod.h`).
+  `tochnog.h`).
 - `control_system_call( icontrol )` in `top.cc` (end of file). Called from
   `top()` right before `step_close( YES, ... )` of a converged timestep and
   right before `inverse_calculation( ..., INVERSE_DETERMINE_SENSITIVITY )`

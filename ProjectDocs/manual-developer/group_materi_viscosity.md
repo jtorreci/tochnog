@@ -22,7 +22,7 @@
   - `GROUP_MATERI_VISCOSITY`: `DOUBLE_PRECISION`, length 1.
   - `GROUP_MATERI_VISCOSITY_HEATGENERATION`: `INTEGER`, length 1.
   - `GROUP_MATERI_VISCOSITY_USER`: `INTEGER`, length 1.
-- Enums mirrored in `tochnog.h` and `tochnog-mod.h`.
+- Enums mirrored in `tochnog.h`.
 
 ## Implementation details
 

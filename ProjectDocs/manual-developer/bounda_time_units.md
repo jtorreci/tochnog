@@ -6,7 +6,6 @@
   (line 48), read of the keyword and scaling of `bounda_time` in the
   `BOUNDA_TIME` read block (lines 116–126).
 - `tochnog.h` — enum `BOUNDA_TIME_UNITS` (line 151).
-- `tochnog-mod.h` — mirror enum `BOUNDA_TIME_UNITS` (line 144).
 - `database.cc` — keyword registration (lines 241–245).
 
 ## Implementation details

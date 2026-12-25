@@ -8,7 +8,7 @@ GiD output options: `control_print_gid_*` (manual Professional 6.295-6.315) and 
 
 | File | Role |
 |------|------|
-| `tochnog.h`, `tochnog-mod.h` | enums `CONTROL_PRINT_GID_*` (after `CONTROL_PRINT_GID_EMPTY`), `PRINT_GID_*` (after `PRINT_GID_CALCULATION`, outside the `PRINT_GMSH_CALCULATION..PRINT_FRD_PREPOMAX` loop range); prototypes. |
+| `tochnog.h` | enums `CONTROL_PRINT_GID_*` (after `CONTROL_PRINT_GID_EMPTY`), `PRINT_GID_*` (after `PRINT_GID_CALCULATION`, outside the `PRINT_GMSH_CALCULATION..PRINT_FRD_PREPOMAX` loop range); prototypes. |
 | `database.cc` | registration. Control records: `data_class CONTROL`, `data_required CONTROL_PRINT_GID`; lists `DATA_ITEM_SIZE` with `fixed_length 0`; normals 3 doubles. Globals: `no_index`, `print_gid_smooth_dof` a list, `print_gid_smooth_n` without index (L9). |
 | `miscel.cc` | `print_option()` (single value) and the new `print_option_list()` (name list), same precedence: the control record at `icontrol` overrules the global record. |
 | `top.cc` | `print_gid( task, icontrol )` per control index. |

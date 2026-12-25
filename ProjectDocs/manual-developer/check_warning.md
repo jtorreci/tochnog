@@ -14,8 +14,7 @@
 - `database.cc:307-310` — keyword registration:
   `strcpy(name[CHECK_WARNING],"check_warning")`, `type = INTEGER`,
   `data_length = 1`, `no_index[CHECK_WARNING] = 1`.
-- Enum `CHECK_WARNING` in `tochnog.h:174` / `tochnog-mod.h:167` (must stay in
-  sync).
+- Enum `CHECK_WARNING` in `tochnog.h:174`.
 
 ## Implementation details
 

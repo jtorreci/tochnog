@@ -3,7 +3,7 @@
 ## Where
 
 - `database.cc`: `GROUP_MATERI_ELASTI_BORJA_TAMAGNINI` (DOUBLE, 4, MATERI);
-  enums in `tochnog.h` / `tochnog-mod.h`; `check.cc` requires
+  enums in `tochnog.h`; `check.cc` requires
   `materi_stress` and `materi_strain_elasti`.
 - `hyperela.cc` `hyperelasticity()`: analytic branch before the
   energy-difference laws. Stress from the elastic strain `epe` (eq. 3.12,

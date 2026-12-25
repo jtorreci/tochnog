@@ -4,7 +4,7 @@
 
 - `database.cc`: `GROUP_MATERI_ELASTI_C` (DOUBLE, length MDIM^4 = 81) and
   `GROUP_MATERI_ELASTI_C_DIRECTION` (DOUBLE, length MDIM^2 = 9), MATERI,
-  `GROUP_TYPE`; enums appended in `tochnog.h` / `tochnog-mod.h`.
+  `GROUP_TYPE`; enums appended in `tochnog.h`.
 - `check.cc`: both need `materi_stress` and `materi_velocity`.
 - `stress.cc` `set_stress()`: block after the last elastic law (TSKH /
   smallstrain), because the young_power, hardsoil and other branches clear

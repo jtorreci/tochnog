@@ -50,7 +50,7 @@
 
 - `CONTROL_PRINT_FREQUENCY_TIMEINTERVAL` y
   `CONTROL_PRINT_FREQUENCY_TIMEINTERVAL_TIME` (bloque CONTROL_PRINT,
-  tras CONTROL_PRINT_DOF_ID) en `tochnog.h` / `tochnog-mod.h` (sync).
+  tras CONTROL_PRINT_DOF_ID) en `tochnog.h` (sync).
 
 ## Pendiente
 

@@ -14,8 +14,7 @@
 - `database.cc:260-263` — keyword registration:
   `strcpy(name[CHECK_ELEMENT_NODE], "check_element_node")`, `type = INTEGER`,
   `data_length = 1`, `no_index[CHECK_ELEMENT_NODE] = 1`.
-- Enum `CHECK_ELEMENT_NODE` in `tochnog.h:160` / `tochnog-mod.h:153`
-  (must stay in sync).
+- Enum `CHECK_ELEMENT_NODE` in `tochnog.h:160`.
 
 ## Detalles de implementación
 

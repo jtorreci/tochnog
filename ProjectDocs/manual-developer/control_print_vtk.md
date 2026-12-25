@@ -6,7 +6,7 @@
   `print_vtk( icontrol, switch )`; the end-of-run print
   (`print_vtk_calculation`, `miscel.cc` `exit_tn`) calls `print_vtk( -1 )`.
 - `print_vt.cc` `print_vtk( icontrol, task=-YES )` (default argument in
-  `tochnog.h` / `tochnog-mod.h`) builds the name with `snprintf`:
+  `tochnog.h`) builds the name with `snprintf`:
   `-SEPARATE_INDEX` -> `<data_file_base>_%03ld.vtk` (icontrol),
   `-SEPARATE_SEQUENTIAL` -> `<data_file_base>_%04ld.vtk` from the static
   counter `vtk_sequential` (shared by every index, from 0), otherwise

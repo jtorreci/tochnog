@@ -16,7 +16,6 @@
   `type = INTEGER`, `data_length = 1`, `data_class = BOUNDA`,
   `data_required = BOUNDA_UNKNOWN`.
 - `tochnog.h` — enum `BOUNDA_WATER` (line 155).
-- `tochnog-mod.h` — mirror enum `BOUNDA_WATER` (line 148), must stay in sync.
 
 ## Implementation details
 

@@ -9,8 +9,7 @@
   "control_print_data_versus_data_factor")`, type `DOUBLE_PRECISION`,
   `data_length = DATA_ITEM_SIZE`, `fixed_length = 0`, class `CONTROL`,
   required for `CONTROL_PRINT_DATA_VERSUS_DATA`.
-- Enum `CONTROL_PRINT_DATA_VERSUS_DATA_FACTOR` in `tochnog.h` /
-  `tochnog-mod.h`.
+- Enum `CONTROL_PRINT_DATA_VERSUS_DATA_FACTOR` in `tochnog.h`.
 
 ## Detalles de implementación
 

@@ -245,6 +245,6 @@ vs corpus_find_fixed.txt). Suite interna 16/16 OK. Audit `-Wall -Wextra
 
 ## Archivos
 
-45 ficheros: 43 fuentes + `tochnog.h`/`tochnog-mod.h` (sincronizados, un
+45 ficheros: 43 fuentes + `tochnog.h` (sincronizados, un
 cambio puntual: firma `const` de `db_number`). Sin cambios en scripts,
 `.github`, ProjectDocs (excepto este documento), ni en el árbol principal.

@@ -2,7 +2,7 @@
 
 ## Files and functions
 
-- Enums (tochnog.h / tochnog-mod.h, 1053 in sync): NODE_CONVECTION_APPLY,
+- Enums (tochnog.h, 1053 in sync): NODE_CONVECTION_APPLY,
   NODE_DYNAMIC_PRESSURE, NODE_FORCE, NODE_INERTIA, NODE_MESH, NODE_SLIDE,
   NODE_STATIC_PRESSURE, NODE_TOTAL_PRESSURE.
 - database.cc: registrations. CRITICAL: every input-able NODE-class item

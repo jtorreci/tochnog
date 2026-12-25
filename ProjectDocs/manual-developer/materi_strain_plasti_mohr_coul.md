@@ -6,7 +6,7 @@
   `materi_strain_plasti_mohr_coul` and the start index `mcepp_indx`. It adds 6
   components of dof type `-MATERI_STRAIN_PLASTI_MOHR_COUL`, with layout
   MATRIX.
-- **Declarations:** the enum is appended in `tochnog.h` / `tochnog-mod.h`
+- **Declarations:** the enum is appended in `tochnog.h`
   (F5 T2 V7 block), and the globals are in `initia.cc`.
 - **Labels:** `database.cc` gives the labels `eppmoxx..eppmozz` (dof label
   block) and the name.

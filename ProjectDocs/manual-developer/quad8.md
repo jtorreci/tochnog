@@ -27,8 +27,7 @@ over a plain 8/20-node serendipity implementation:
 
 - **Keyword**: `quad8` registered in `database.cc` (name table only,
   like the other element names; `strcpy(name[QUAD8],"quad8")`), enum
-  `QUAD8` in `tochnog.h`/`tochnog-mod.h` between `QUAD6` and `QUAD9`
-  (kept in sync). No element routine handles `-quad8`: the element is
+  `QUAD8` in `tochnog.h` between `QUAD6` and `QUAD9`. No element routine handles `-quad8`: the element is
   converted before any assembly.
 - **Conversión**: `mesh_convert_quad8()` in `mesh.cc`, called from
   `step_start()` in `top.cc` on EVERY step start (not only `task==YES`:

@@ -2,7 +2,7 @@
 
 ## Files and functions
 
-- `tochnog.h` / `tochnog-mod.h` — the enum value `PRISM12` (appended by
+- `tochnog.h` — the enum value `PRISM12` (appended by
   U9b, before `LAST_DUMMY`); prototype of `prism12_shape()`.
 - `database.cc` — `name[PRISM12] = "prism12"` (registered by U9b; the
   ELEMENT record machinery is name-generic).

@@ -2,7 +2,7 @@
 
 ## Implementation
 
-- **Enum**: `MATERI_DAMAGE_APPLY` in `tochnog.h` / `tochnog-mod.h` (in sync),
+- **Enum**: `MATERI_DAMAGE_APPLY` in `tochnog.h`,
   right after `CONTROL_MATERI_DAMAGE_APPLY` (same placement pattern as
   `MATERI_DYNAMIC` after `CONTROL_MATERI_DYNAMIC`).
 - **Record** (`database.cc`, `db_initialize`): INTEGER, length 1,

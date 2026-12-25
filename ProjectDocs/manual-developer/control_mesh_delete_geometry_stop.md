@@ -2,7 +2,7 @@
 
 ## Files and functions
 
-- `tochnog.h` / `tochnog-mod.h` — two new enum entries appended before
+- `tochnog.h` — two new enum entries appended before
   `LAST_DUMMY` (values stay stable):
   `CONTROL_MESH_DELETE_GEOMETRY_STOP`,
   `CONTROL_MESH_DELETE_GEOMETRY_STOP_GEOMETRY`.

@@ -7,7 +7,7 @@ Records `geometry_method`, `control_mesh_delete_geometry_direct`,
 
 ## Where
 
-- `tochnog.h` / `tochnog-mod.h`: seven enums right after
+- `tochnog.h`: seven enums right after
   `GEOMETRY_TETRAHEDRAL` (same order in both headers); prototypes of
   `element_in_geometry()` and `geometry_method_get()` after
   `element_geometry_present_calculate()`.

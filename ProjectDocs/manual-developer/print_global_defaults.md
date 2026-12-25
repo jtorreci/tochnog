@@ -9,7 +9,7 @@ Keywords: `print_gmsh_calculation`, `print_tecplot_calculation`,
 ## Where
 
 - Records: enums `PRINT_GMSH_CALCULATION` .. `PRINT_FRD_PREPOMAX` right after
-  `PRINT_GID_CALCULATION` in `tochnog.h` and `tochnog-mod.h` (same order);
+  `PRINT_GID_CALCULATION` in `tochnog.h` (same order);
   registered in `db_initialize` (`database.cc`) as INTEGER, length 1,
   `no_index` (one loop over the contiguous range). Aliases in `db_number`:
   `print_gmsh_node_method` -> `PRINT_GMSH_NODE_TYPE`, `print_vtk_node_method`

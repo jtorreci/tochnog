@@ -4,7 +4,7 @@ Developer notes for the acceleration dof group.
 
 ## Where
 
-- `tochnog.h` / `tochnog-mod.h`: `MATERI_ACCELERATION` dof-type enum
+- `tochnog.h`: `MATERI_ACCELERATION` dof-type enum
   (inserted before `MATERI_VELOCITY`), `materi_acceleration` flag and
   `acc_indx` index declarations.
 - `initia.cc`: global definitions (`materi_acceleration = 0`,

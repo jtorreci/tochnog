@@ -8,7 +8,7 @@
 - `top.cc` — called in `step_start` right after `delete_geom(time_current)`; early-returns when no `CONTROL_MESH_CUT_GEOMETRY` record is active at the current control index.
 - `geometry.cc` — the `CONTROL_MESH_CUT_GEOMETRY` projection type is treated exactly like `CONTROL_MESH_DELETE_GEOMETRY` in the 8 `geometry()` branches that select the "filled interior" membership for area geometries (circles, spheres, cylinders, ...).
 - `database.cc` — registrations + the alias `control_mesh_cut_force` → `CONTROL_MESH_CUT_NODE_FORCE` in `db_number` (the corpus/Professional record name is `control_mesh_cut_node_force`; the manual section 6.164 writes `control_mesh_cut_force`).
-- `tochnog.h` / `tochnog-mod.h` — enums `CONTROL_MESH_CUT_GEOMETRY`, `CONTROL_MESH_CUT_NODE_FORCE` appended before `LAST_DUMMY` (both headers, same order).
+- `tochnog.h` — enums `CONTROL_MESH_CUT_GEOMETRY`, `CONTROL_MESH_CUT_NODE_FORCE` appended before `LAST_DUMMY` (both headers, same order).
 
 ## Implementation details
 

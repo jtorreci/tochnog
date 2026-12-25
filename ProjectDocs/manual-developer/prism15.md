@@ -2,7 +2,7 @@
 
 ## Files and functions
 
-- `tochnog.h` / `tochnog-mod.h` — enum value `PRISM15`, **appended at
+- `tochnog.h` — enum value `PRISM15`, **appended at
   the end of the enum** right before `LAST_DUMMY` (same position and
   same order in both headers), keeping every existing value stable.
 - `database.cc` — `name[PRISM15] = "prism15"` (registered at the end of

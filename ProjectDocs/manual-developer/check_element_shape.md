@@ -15,8 +15,7 @@
 - `database.cc:265-268` — keyword registration:
   `strcpy(name[CHECK_ELEMENT_SHAPE],"check_element_shape")`, `type = DOUBLE_PRECISION`,
   `data_length = 1`, `no_index[CHECK_ELEMENT_SHAPE] = 1`.
-- Enum `CHECK_ELEMENT_SHAPE` in `tochnog.h:161` / `tochnog-mod.h:154`
-  (must stay in sync).
+- Enum `CHECK_ELEMENT_SHAPE` in `tochnog.h:161`.
 
 ## Detalles de implementación
 

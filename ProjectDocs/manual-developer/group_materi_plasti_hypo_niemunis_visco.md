@@ -7,8 +7,7 @@ Also `group_materi_plasti_hypo_niemunis_visco_ocr` and
 
 - `database.cc`: `GROUP_MATERI_PLASTI_HYPO_NIEMUNIS_VISCO` (DOUBLE, 9,
   MATERI) and `_OCR` (DOUBLE, 1, MATERI); enums after
-  `GROUP_MATERI_PLASTI_HYPO_WOLFFERSDORFF_NIEMUNIS` in `tochnog.h` /
-  `tochnog-mod.h`. The control record existed already. `check.cc` requires
+  `GROUP_MATERI_PLASTI_HYPO_WOLFFERSDORFF_NIEMUNIS` in `tochnog.h`. The control record existed already. `check.cc` requires
   `materi_stress`, the hypo history and `materi_strain_intergranular`.
 - `hypoplas.cc` `hypoplasticity()`: dispatch after wolffersdorff /
   lowangles, `hypo_type` 2, data checks (db_error, b2 < 0 error), no

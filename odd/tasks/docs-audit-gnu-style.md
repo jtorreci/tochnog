@@ -26,8 +26,9 @@ when writing starts). Delivery: ask-on-risk. Test runner: none for prose; struct
 | D6 | S1 | User manual structure and entry pages, 18 wrong pages | wave 9 team A | open | |
 | D7 | S1 | Developer manual structure and architecture pages | wave 9 team B | open | |
 | D8 | S1 | Verification documents, archive | wave 9 team C | open | |
-| D9 | S1 | Scripted heading and stale-reference clean-up of all other pages | inline, after the wave | open | |
-| D10 | S1 | Per-page content rewrite with documentation tests | next wave | open | |
+| D9 | S1 | Scripted stale-reference clean-up of all other pages (headings and history moved to D11) | inline, after the wave | done | port/docs-d9 |
+| D10 | S1 | The user manual as a book (wave 10) | wave 10 | done | f4354b3e |
+| D11 | S1 | Per-page rewrite of the keyword reference and the developer pages (wave 11) | wave 11 | open | |
 
 ## Log
 
@@ -44,4 +45,6 @@ when writing starts). Delivery: ask-on-risk. Test runner: none for prose; struct
   - Wave 9 plan, 4 teams with disjoint surfaces: A user (Kimi coder, MiniMax tester), B developer (MiniMax, Kimi), C verification (Gemini, MiniMax), D Texinfo (Kimi, MiniMax). Ping 2026-12-23: deepseek-v4-pro and Nemotron fail. The shared contract was written first (D5): the style guide, `check_pages.py`, `run_examples.py` (tested on a good and a bad input) and `docs_gate.sh`. A reference binary of `9bd98994` is at `~/dev/tochnog-factory/bin/`.
 - L5 (2026-12-24) Owner on the Texinfo PDFs: "¿y los pdf? ya sé que se generan a partir del texinfo, pero es una documentación básica." Owner on publication: "Cuando despleguemos el repositorio, vamos a dejarlo privado hasta que revisemos toda la estructura, antes de hacerlo público, y creo que sería bueno invitar a los colaborares de siempre de tochnog a descargarlo y probarlo antes de hacerlo público" (recorded in MODERNIZATION-MILESTONES M17/M18). Owner on the book: "si, perfecto. Ahí te puedes apoyar en los manuales de GNU ya existentes, o en los de Pro, para tomar ideas para la estructura". Then: "sí, añade el orden por tema y lanza la ola 10".
   - D10 becomes wave 10: the user manual as a book. Part I, narrative (teams A basic information, input file and book assembly; B field equations; C material deformation; D the GNU manual examples). Part II, the keyword reference, ordered by the README topics. Sources: the GNU manual 3.0 (GPL, may be adapted and cited) and the Professional 2024 manual (structure only). Team A starts after wave 9 team D (the Texinfo generator) is merged.
-
+- L6 (2026-12-25) Wave 10 merged (f4354b3e, pushed; CI green on master). Owner: "¿vamos a ello?" for D9 and wave 11.
+  - D9 done inline: the 13 broken user links fixed (renamed or missing targets turned into code font); 281 mentions of the removed `tochnog-mod.h` taken out of 245 manual pages, 15 pages with wrapped or Spanish wording left for D11; live docs now point at `ProjectDocs/archive/` for archived reports (history tables and the audit report left as written). check_pages: user 570 pages 0 errors, developer 553 pages 0 errors; build_manuals.sh rc=0.
+  - Still open for D11: 1135 user and 1611 developer non-canonical headings, 248 and 303 history paragraphs outside `## History`, 42 developer line references, Spanish pages, the missing core keyword pages, and 545 prose runs shared with the proprietary Professional manual in about 90 reference pages (8-word shingle check).

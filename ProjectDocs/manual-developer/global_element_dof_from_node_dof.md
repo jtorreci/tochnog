@@ -1,6 +1,6 @@
 # global_element_dof_from_node_dof (developer)
 
-- Enum `GLOBAL_ELEMENT_DOF_FROM_NODE_DOF` (`tochnog.h` / `tochnog-mod.h`,
+- Enum `GLOBAL_ELEMENT_DOF_FROM_NODE_DOF` (`tochnog.h`,
   before `LAST_DUMMY`), registered in `database.cc` next to
   `OPTIONS_ELEMENT_DOF`: INTEGER, length 1, `no_index`.
 - `top.cc` `top()`, the pre-time-loop element loop that creates the zero

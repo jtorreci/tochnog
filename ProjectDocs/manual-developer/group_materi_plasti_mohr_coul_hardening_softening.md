@@ -25,7 +25,7 @@
     required GROUP_TYPE): `phi_0 c_0 phi_flow_0 phi_1 c_1 phi_flow_1
     kappa_shear_crit`.
 - **New enum**: `GROUP_MATERI_PLASTI_MOHR_COUL_HARDENING_SOFTENING` in
-  `tochnog.h` / `tochnog-mod.h` (kept in sync, same order).
+  `tochnog.h` (kept in sync, same order).
 
 ## Física
 

@@ -4,8 +4,7 @@
 
 - `database.cc`: `GROUP_MATERI_PLASTI_MPC` (INTEGER switch) and
   `GROUP_MATERI_PLASTI_MPC_FACTOR` (DOUBLE), both length 1, class MATERI,
-  requiring `GROUP_TYPE` (F5 T3 C2). Enums appended in `tochnog.h` /
-  `tochnog-mod.h`.
+  requiring `GROUP_TYPE` (F5 T3 C2). Enums appended in `tochnog.h`.
 - `group.cc`, `group_materi_plasti_boundary_evaluate()`: after the
   bounda / element-group detection, when no wall was found and the group
   has `-yes`, scans every active `MPC_NODE_NUMBER` record; a positive entry

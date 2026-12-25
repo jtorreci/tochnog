@@ -10,8 +10,6 @@
   `step_close` (líneas 790–803).
 - `tochnog.h` — enum `BOUNDA_TIME_UNTIL_FORCE` (línea 142) y
   `NODE_RHSIDE_PREVIOUS` (línea 751).
-- `tochnog-mod.h` — enum espejo `NODE_RHSIDE_PREVIOUS` (línea 744), debe mantenerse
-  en sincronía con `tochnog.h`.
 - `database.cc` — registros `BOUNDA_TIME_UNTIL_FORCE` (líneas 189–193) y
   `NODE_RHSIDE_PREVIOUS` (líneas 3363–3366).
 

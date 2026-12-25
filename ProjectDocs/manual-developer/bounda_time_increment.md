@@ -6,7 +6,6 @@
   read of the keyword (lines 115–118, `GET_IF_EXISTS`) and use in the
   interpolation (lines 213–224).
 - `tochnog.h` — enum `BOUNDA_TIME_INCREMENT` (line 144).
-- `tochnog-mod.h` — mirror enum `BOUNDA_TIME_INCREMENT` (line 137).
 - `database.cc` — keyword registration (lines 201–205).
 
 ## Implementation details

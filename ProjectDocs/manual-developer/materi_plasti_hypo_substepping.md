@@ -5,8 +5,7 @@
 - `database.cc`: `MATERI_PLASTI_HYPO_SUBSTEPPING` (F5 T3 C1, INTEGER,
   length 1, class MATERI, `no_index`), next to the existing
   `CONTROL_MATERI_PLASTI_HYPO_SUBSTEPPING` (registered since the GNU 2014
-  but never read before F5 T3 C1). Enum appended in `tochnog.h` /
-  `tochnog-mod.h` (F5 T3 C1 block).
+  but never read before F5 T3 C1). Enum appended in `tochnog.h` (F5 T3 C1 block).
 - `hypoplas.cc`, `hypoplasticity()`: sets the thread-local
   `hypo_substepping_off` with `materi_apply_gate_off(
   MATERI_PLASTI_HYPO_SUBSTEPPING, CONTROL_MATERI_PLASTI_HYPO_SUBSTEPPING )`

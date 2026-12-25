@@ -5,7 +5,7 @@
 `materi_plasti_diprisco_history number_of_history_variables` (manual
 Professional 4.18) adds the history variables of the di Prisco
 plasticity models to the `node_dof` records. It is the per-model name
-of [`materi_history_variables`](materi_history_variables.md): the same
+of [`materi_history_variables`](materi_history_variable.md): the same
 mechanism, the same shared history dof. When the record is declared
 with the di Prisco alias the dofs are named `dipriscohis0 ..
 dipriscohisN-1` (Professional node_dof naming, manual 4.18); declared

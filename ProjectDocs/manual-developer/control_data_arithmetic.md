@@ -2,7 +2,7 @@
 
 ## Files and functions
 
-- `tochnog.h` / `tochnog-mod.h` — enums `CONTROL_DATA_ARITHMETIC`,
+- `tochnog.h` — enums `CONTROL_DATA_ARITHMETIC`,
   `CONTROL_DATA_ARITHMETIC_DOUBLE`; switch enums `PLUS`, `MINUS`,
   `DIVIDE` added next to the existing `MULTIPLY` (headers in sync).
 - `database.cc` — registrations (arithmetic: `INTEGER`,

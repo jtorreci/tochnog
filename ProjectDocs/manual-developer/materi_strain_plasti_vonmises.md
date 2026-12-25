@@ -6,7 +6,7 @@
   `materi_strain_plasti_vonmises` and the start index `vmepp_indx`. It adds 6
   components of dof type `-MATERI_STRAIN_PLASTI_VONMISES`, with layout
   MATRIX.
-- **Declarations:** the enum is appended in `tochnog.h` / `tochnog-mod.h`
+- **Declarations:** the enum is appended in `tochnog.h`
   (F5 T2 V7 block), and the globals are in `initia.cc`.
 - **Labels:** `database.cc` gives the labels `eppvoxx..eppvozz` (dof label
   block) and the name.

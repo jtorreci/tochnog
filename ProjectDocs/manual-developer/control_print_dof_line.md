@@ -18,7 +18,7 @@
   1, type INTEGER) registered in `database.cc`. `ival[0]` holds the
   switch.
 - **New enums**: `CONTROL_PRINT_DOF_LINE*` (9) and `CONTROL_PRINT_DOF_POINT*`
-  (3) in `tochnog.h` / `tochnog-mod.h` (kept in sync), inserted between
+  (3) in `tochnog.h`, inserted between
   `CONTROL_PRINT_DOF_ID` and `CONTROL_PRINT_FREQUENCY_TIMEINTERVAL`.
 - **makefile**: `print_dl.$(OBJ)` added to the object list and its rule.
 

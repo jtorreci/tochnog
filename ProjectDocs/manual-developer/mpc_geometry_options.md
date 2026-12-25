@@ -30,7 +30,7 @@ by coincidence, a rigid translation).
   `mpc_from_geometry`; internal `mpc_geometry_mesh_fingerprint` (fixed 3,
   `external = 0`, no index). The word `-method0` (`METHOD0`, new enum
   before `METHOD1`).
-- `tochnog.h` / `tochnog-mod.h` — enums after `MPC_GEOMETRY_SWITCH`.
+- `tochnog.h` — enums after `MPC_GEOMETRY_SWITCH`.
 
 ## Implementation details
 

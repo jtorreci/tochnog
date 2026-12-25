@@ -16,8 +16,7 @@
 - **general.cc**: inertia and convection entries for
   `-MATERI_STRAIN_PLASTI_COMPRESSION`.
 - **check.cc**: `MATERI_STRAIN_PLASTI_COMPRESSION` self-check.
-- **Enum**: `MATERI_STRAIN_PLASTI_COMPRESSION` in `tochnog.h` /
-  `tochnog-mod.h`.
+- **Enum**: `MATERI_STRAIN_PLASTI_COMPRESSION` in `tochnog.h`.
 
 ## Física
 

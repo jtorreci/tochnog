@@ -7,7 +7,6 @@
   `array_set`) and application in the time branch of the node loop
   (lines 460–467 and 468).
 - `tochnog.h` — enum `BOUNDA_FACTOR_PARABOLIC_X` (line 139).
-- `tochnog-mod.h` — mirror enum `BOUNDA_FACTOR_PARABOLIC_X` (line 132).
 - `database.cc` — keyword registration (lines 172–176).
 
 ## Implementation details

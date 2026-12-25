@@ -2,7 +2,7 @@
 
 ## Implementation
 
-- **Enum**: `MATERI_PLASTI_KAPPA_SHEAR` in tochnog.h and tochnog-mod.h
+- **Enum**: `MATERI_PLASTI_KAPPA_SHEAR` in tochnog.h
   (in sync; right after `MATERI_PLASTI_KAPPA`).
 - **Globals** (initia.cc): flag `materi_plasti_kappa_shear` and index
   `kapsh_indx` (pattern of `kap_indx`).
@@ -37,7 +37,7 @@
   `new_unknowns[kapsh_indx]` when `materi_plasti_kappa_shear` is set,
   falling back to `kap` otherwise.
 - **set_stress signature**: `old_kapsh`/`new_kapsh` were added to
-  `set_stress` (tochnog.h / tochnog-mod.h in sync); the caller
+  `set_stress` (tochnog.h in sync); the caller
   (materi.cc) passes the dof values (0 when the dof is absent).
 
 ## Verification

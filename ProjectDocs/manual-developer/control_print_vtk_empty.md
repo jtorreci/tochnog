@@ -5,8 +5,7 @@
 - Keyword `control_print_vtk_empty` (data_class CONTROL, type INTEGER,
   data_length 1) registered in `database.cc` with
   `data_required = CONTROL_PRINT_VTK`.
-- New enum `CONTROL_PRINT_VTK_EMPTY` in `tochnog.h` / `tochnog-mod.h`
-  (kept in sync).
+- New enum `CONTROL_PRINT_VTK_EMPTY` in `tochnog.h`.
 - Helper `vtk_element_is_empty(element)` in `print_vt.cc`: reads
   `ELEMENT_EMPTY` (VERSION_PRINT, `GET_IF_EXISTS`) and returns true when
   the value is `-YES` — the pattern of `print_g5.cc` (an element is

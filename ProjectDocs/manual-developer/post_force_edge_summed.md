@@ -5,8 +5,8 @@
 - **Keyword**: `post_force_edge_summed` in `database.cc` (DOUBLE_PRECISION,
   `data_length = ndim`, data_class POST, `no_index = 1` - stored at index
   0, printed without index like the Professional .dbs), enum
-  `POST_FORCE_EDGE_SUMMED` in `tochnog.h`/`tochnog-mod.h` between
-  `POST_ERROR_RESULT` and `POST_GLOBAL` (kept in sync).
+  `POST_FORCE_EDGE_SUMMED` in `tochnog.h` between
+  `POST_ERROR_RESULT` and `POST_GLOBAL`.
 - **Cálculo**: `post_force_edge_summed_calculate()` in `post.cc`, called
   at the top of `post()` (every step_close, BEFORE the control_print
   section prints the record and before the exit_tn target check). It is

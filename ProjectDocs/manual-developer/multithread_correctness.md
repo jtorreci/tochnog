@@ -107,7 +107,7 @@ The large block keeps the pooled products (above the threshold).
   mesh_activate1 on 4 threads died with SIGSEGV or a glibc malloc
   assertion). Each thread computes the same range from the database.
   Test `mesh_activate_gravity_threads1` (30 runs in build_safe.sh).
-- `initia.cc`, `tochnog.h`, `tochnog-mod.h`: `swit_routine_stack`,
+- `initia.cc`, `tochnog.h`: `swit_routine_stack`,
   `swit_element_stack`, `swit_node_stack` are `thread_local` (`set_swit()`
   copied strings into the shared stack from every element thread).
 

@@ -15,8 +15,7 @@
   `ival[0]` is the data item (negative record number, e.g. -NODE_DOF);
   `ival[1..]` are the selected parts.
 - Registered in `database.cc`: `CONTROL_PRINT_NODE` (INTEGER, variable
-  length). Enums `CONTROL_PRINT_NODE*` (6) in `tochnog.h` /
-  `tochnog-mod.h` in sync. `print_node.o` added to the makefile.
+  length). Enums `CONTROL_PRINT_NODE*` (6) in `tochnog.h` in sync. `print_node.o` added to the makefile.
 - Validation: the data item must be a record whose `db_name` starts
   with `node` and of type INTEGER or DOUBLE_PRECISION; otherwise
   `db_error(CONTROL_PRINT_NODE)`.

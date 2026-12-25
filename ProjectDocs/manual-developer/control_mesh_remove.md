@@ -5,7 +5,7 @@
 - `mesh_remove.cc` — `void mesh_remove( long int icontrol )` (moved from `delete.cc` in F5 T4 U9e). Reads the keyword record, selects the method and deletes (or, with `control_mesh_remove_really -no`, deactivates) the matching elements; see [control_mesh_remove_really](control_mesh_remove_really.md).
 - `delete.cc` — `void delete_element( long int element, long int version )` (line 26). Deletes every `ELEMENT`-class item of the given element via `db_delete_index`.
 - `top.cc` — called in `step_start` (every step) when `db_active_index( CONTROL_MESH_REMOVE, icontrol, VERSION_NORMAL )` is active.
-- `tochnog.h` / `tochnog-mod.h` — enum `CONTROL_MESH_REMOVE`, methods `METHOD1`, `METHOD2` and `METHOD3` (F5 T4 U9f, the word `-method3` registered in `database.cc`), prototype `void mesh_remove( long int icontrol )`.
+- `tochnog.h` — enum `CONTROL_MESH_REMOVE`, methods `METHOD1`, `METHOD2` and `METHOD3` (F5 T4 U9f, the word `-method3` registered in `database.cc`), prototype `void mesh_remove( long int icontrol )`.
 - `point_el.cc` — `point_el()` (the `post_point` locator), reused unchanged for the `-method1` containment test.
 - `database.cc` — keyword registration (lines 760–764).
 

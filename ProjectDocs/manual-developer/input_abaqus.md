@@ -17,7 +17,7 @@
   `input_abaqus_name`, `input_abaqus_set`.
 - Enums `INPUT_ABAQUS`, `INPUT_ABAQUS_CONTINUE`, `INPUT_ABAQUS_GROUP`,
   `INPUT_ABAQUS_MESH`, `INPUT_ABAQUS_NAME`, `INPUT_ABAQUS_SET` in
-  `tochnog.h` (`tochnog.h:625-630`) / `tochnog-mod.h` (must stay in sync).
+  `tochnog.h` (`tochnog.h:625-630`).
 
 ## Detalles de implementación
 

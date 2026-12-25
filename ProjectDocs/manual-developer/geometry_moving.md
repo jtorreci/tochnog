@@ -67,7 +67,7 @@
   (class CONTROL: not a geometry entity for the `-geometry_* index`
   references), the four element records (class ELEMENT, printed, removed by
   `delete_element`), the words `initialise` and `translate`.
-- `tochnog.h` / `tochnog-mod.h`: the enums (before `XY`) and the two
+- `tochnog.h`: the enums (before `XY`) and the two
   prototypes.
 
 ## Hardcoded parameters

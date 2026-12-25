@@ -8,7 +8,7 @@
     default node_type).
   - `NODE_GEOMETRY_PRESENT` (INTEGER, variable length per node,
     version_all=1, class NODE) — the stored (name, index) pairs.
-  Enums appended in `tochnog.h`/`tochnog-mod.h` (same enum, same
+  Enums appended in `tochnog.h` (same enum, same
   order).
 - Fill routine `node_geometry_present_calculate()` (`geometry.cc`),
   hooked at the TOP of `step_start()` (`top.cc`): runs once per step

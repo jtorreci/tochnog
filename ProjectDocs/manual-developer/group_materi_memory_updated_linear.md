@@ -100,7 +100,7 @@ run without a memory record).
    `R_ref` in the same gated way, so the total is `sym(grad_ref(u))` (the
    engineering tensor). `old_deften`/`new_deften` are unaffected.
 
-   Signature changes (both `tochnog.h` and `tochnog-mod.h` must stay in
+   Signature changes (both `tochnog.h` must stay in
    sync): `pol()` gains `double ref_coord[]` (in) and `double ref_d[]`
    (out); `materi()` gains `double ref_coord[]` and
    `double old_grad_ref_new_unknowns[]`; `set_deften_etc()` gains
@@ -223,8 +223,7 @@ fix.
    parameters and the extra gradient pass of `pol()` (polynom.cc); the
    `ref_coord`/`old_grad_ref_new_unknowns` parameters of `materi()` and
    `set_deften_etc()` and the reference hoop radius of the axisymmetric
-   increment (materi.cc); the prototypes in `tochnog.h`/`tochnog-mod.h`
-   (kept in sync). `set_deften_etc()` is back to the pre-`c945833` code.
+   increment (materi.cc); the prototypes in `tochnog.h`. `set_deften_etc()` is back to the pre-`c945833` code.
 
    | probe (Pro 02-08-2026) | GNU before F3 | GNU after | Professional |
    |---|---|---|---|

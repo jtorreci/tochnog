@@ -6,7 +6,6 @@
   read of the keyword (lines 152–154, `GET_IF_EXISTS`), application in the
   time branch of the node loop (lines 444–447).
 - `tochnog.h` — enum `BOUNDA_CONSTANT` (line 140).
-- `tochnog-mod.h` — mirror enum `BOUNDA_CONSTANT` (line 133), must stay in sync.
 - `database.cc` — keyword registration (lines 184–188).
 
 ## Implementation details

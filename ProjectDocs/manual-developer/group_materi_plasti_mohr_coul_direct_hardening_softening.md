@@ -3,7 +3,7 @@
 ## Implementation
 
 - **Enum**: `GROUP_MATERI_PLASTI_MOHR_COUL_DIRECT_HARDENING_SOFTENING`
-  in tochnog.h and tochnog-mod.h (in sync; right after
+  in tochnog.h (in sync; right after
   `GROUP_MATERI_PLASTI_MOHR_COUL_HARDENING_SOFTENING`).
 - **Registration** (database.cc): DOUBLE_PRECISION, length 7,
   MATERI class, requires GROUP_TYPE.

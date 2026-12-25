@@ -8,7 +8,7 @@
   slot gets `iboun`. Rebuilt at every `bounda()` call, so the record holds
   the state of the last step.
 - `database.cc`: INTEGER, length `npuknwn`, `print_only`, class NODE.
-- Enum appended before `LAST_DUMMY` in `tochnog.h` / `tochnog-mod.h`.
+- Enum appended before `LAST_DUMMY` in `tochnog.h`.
 
 ## Notes
 

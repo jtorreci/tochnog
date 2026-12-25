@@ -19,8 +19,7 @@
   (DOUBLE_PRECISION, `DATA_ITEM_SIZE` + `fixed_length = 0` so it can
   hold 4 values in 2D and 6 in 3D; `data_required` = the main record),
   `CONTROL_PRINT_BEAM_FORCE_MOMENT_SWITCH` (INTEGER, length 1,
-  `data_required` = the main record). Enums (3) in `tochnog.h` /
-  `tochnog-mod.h` in sync. `print_beam_force_moment.o` added to the
+  `data_required` = the main record). Enums (3) in `tochnog.h` in sync. `print_beam_force_moment.o` added to the
   makefile.
 
 ## Datos de partida (evidencia del layout)

@@ -4,7 +4,7 @@
 
 - `database.cc` — `FORCE_GRAVITY_GEOMETRY` (INTEGER, 2, `no_index`, class
   FORCE_GRAVITY, requires `FORCE_GRAVITY`); enum after `FORCE_GRAVITY_TIME`
-  in `tochnog.h` / `tochnog-mod.h`.
+  in `tochnog.h`.
 - `force.cc` — `force_gravity_element_inside(element)`: 1 without the
   record; otherwise 1 only when `geometry()` (`NODE_START_REFINED`,
   `PROJECT_EXACT`) finds every node of the `ELEMENT` record inside.

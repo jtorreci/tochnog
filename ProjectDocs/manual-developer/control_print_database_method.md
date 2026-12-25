@@ -33,7 +33,7 @@
 ## Enums nuevos
 
 - `CONTROL_PRINT_DATABASE_METHOD` (bloque CONTROL_PRINT) y
-  `SIZE_TOT_LARGE` (junto a `SIZETOT`) en `tochnog.h` / `tochnog-mod.h`
+  `SIZE_TOT_LARGE` (junto a `SIZETOT`) en `tochnog.h`
   (sync), con `name[SIZE_TOT_LARGE] = "size_tot_large"` y
   `name[SIZETOT] = "sizetot"`.
 - **GOTCHA de nombre**: el manual Professional escribe `-size_tot`

@@ -13,7 +13,7 @@
   - `group_interface_materi_memory` (INTEGER, length 1, required
     GROUP_INTERFACE).
 - **New enums**: `GROUP_INTERFACE`, `GROUP_INTERFACE_MATERI_ELASTI_STIFFNESS`
-  in `tochnog.h` / `tochnog-mod.h` (kept in sync), placed between
+  in `tochnog.h`, placed between
   `GROUP_INTEGRATION_POINTS` and `GROUP_MATERI_DAMAGE_MAZARS`.
 
 ## Modelo físico
@@ -335,7 +335,7 @@ initial condition — out of scope of the interface family.
 
 Changes in `interface_element()` (interface.cc), `data()` (data.cc,
 resets), `print_interface_stress.cc` and the new history
-`ELEMENT_INTERFACE_FORCE_NORM` (tochnog.h/tochnog-mod.h enum sync,
+`ELEMENT_INTERFACE_FORCE_NORM` (tochnog.h enum sync,
 database.cc registration with the FORCE_TANG pattern: DOUBLE, length 4,
 fixed_length 0, version_all 1, print_only 1, class/required ELEMENT;
 top.cc db_allocate VERSION_NEW under `any_interface`). Verified against

@@ -2,7 +2,7 @@
 
 ## Implementation
 
-- `tochnog.h` / `tochnog-mod.h`: enums `ELEMENT_INTERFACE_INTPNT_DIRECTION`,
+- `tochnog.h`: enums `ELEMENT_INTERFACE_INTPNT_DIRECTION`,
   `ELEMENT_INTERFACE_INTPNT_GAP_STATUS` before `LAST_DUMMY`.
 - `database.cc`: DIRECTION DOUBLE, `data_length` 4*9; GAP_STATUS INTEGER
   (negative enums `-OPENED` / `-CLOSED`), `data_length` 4; both

@@ -15,8 +15,7 @@
 - **Keyword**: `control_print_history_smooth` (data_class CONTROL,
   data_length DATA_ITEM_SIZE, type INTEGER) registered in `database.cc`,
   with `data_required = CONTROL_PRINT_HISTORY`.
-- **New enum**: `CONTROL_PRINT_HISTORY_SMOOTH` in `tochnog.h` /
-  `tochnog-mod.h` (kept in sync).
+- **New enum**: `CONTROL_PRINT_HISTORY_SMOOTH` in `tochnog.h`.
 - **Window sizes**: read per control record; `nsmooth` = number of integer
   values. If `nsmooth >= nset` (one value per history set), `smooth_d[iset]`
   is used per set; otherwise `smooth_d[0]` applies to all sets.

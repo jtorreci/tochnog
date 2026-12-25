@@ -10,7 +10,6 @@
   selection (`-range`, `-all`, geometry, `-node_set`, or a direct node); the
   condition `if ( found )` (line 321) then applies the bounda to that node.
 - `tochnog.h` — enum `BOUNDA_FOUND` (line 140).
-- `tochnog-mod.h` — mirror enum `BOUNDA_FOUND` (line 133), must stay in sync.
 
 ## Implementation details
 

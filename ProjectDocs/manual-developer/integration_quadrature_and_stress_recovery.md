@@ -128,7 +128,7 @@ weight 1.
   least-squares operator is dense (some `(node, point)` pairs have `h = 0`
   but a non-zero factor, e.g. the mid-edge nodes of quad9 at the centre
   Gauss point).
-- `tochnog.h` / `tochnog-mod.h` — the new signature and the
+- `tochnog.h` — the new signature and the
   `stress_recovery_gauss` global.
 
 ### 3.1 Absolute assignment (2026-09-15)

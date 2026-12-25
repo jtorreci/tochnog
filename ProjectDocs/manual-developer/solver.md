@@ -11,7 +11,7 @@ Sprint 12 lot 3. The Professional's global solver family (manual
   `SOLVER_BICG_STOP`, `SOLVER_MATRIX_SAVE`, `SOLVER_MATRIX_SYMMETRIC`,
   `SOLVER_PARDISO_ORDERING`, `SOLVER_PARDISO_OUT_OF_CORE`,
   `SOLVER_PARDISO_PROCESSORS`, `SOLVER_PARDISO_PROCESSORS_MAXIMUM` in
-  `tochnog.h`/`tochnog-mod.h` (synced, same order). Registered in
+  `tochnog.h` (synced, same order). Registered in
   `database.cc` with `no_index = 1` (plain records; the Professional
   synopsis has NO record index).
 

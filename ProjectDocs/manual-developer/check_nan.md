@@ -16,7 +16,7 @@
 - `database.cc:290-293` — keyword registration:
   `strcpy(name[CHECK_NAN], "check_nan")`, `type = INTEGER`,
   `data_length = 1`, `no_index[CHECK_NAN] = 1`.
-- Enum `CHECK_NAN` in `tochnog.h:167` / `tochnog-mod.h:160` (must stay in sync).
+- Enum `CHECK_NAN` in `tochnog.h:167`.
 
 ## Detalles de implementación
 

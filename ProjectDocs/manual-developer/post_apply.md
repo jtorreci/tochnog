@@ -3,7 +3,7 @@
 ## Implementation
 
 - **Enums**: `POST_APPLY` (existing), `CONTROL_POST`, `CONTROL_POST_APPLY`,
-  `CONTROL_POST_ELEMENT_FORCE` (`tochnog.h` / `tochnog-mod.h`, after
+  `CONTROL_POST_ELEMENT_FORCE` (`tochnog.h`, after
   `POST_APPLY`); records INTEGER length 1, data_class CONTROL
   (`database.cc`).
 - **Gate**: `step_close()` (`top.cc`): `post_off = materi_apply_gate_off(
@@ -14,7 +14,7 @@
   CONTROL_POST_ELEMENT_FORCE )`. `post_node_rhside_fixed_free()` (in the
   iteration loop and after the post-solve pass, C110) is not gated.
 - **Stale flags** (globals `post_stale`, `post_element_force_stale`,
-  `tochnog.h` / `tochnog-mod.h`, defined in `initia.cc`): set when the last
+  `tochnog.h`, defined in `initia.cc`): set when the last
   evaluation was skipped. A control index without timesteps recomputes a
   stale `post_element_force` (the `post()` call of its `step_close( NO )`
   already runs); `exit_tn( -YES )` (`miscel.cc`) redoes stale records

@@ -1,6 +1,6 @@
 # dof_limit (developer)
 
-- Enum `DOF_LIMIT` (`tochnog.h` / `tochnog-mod.h`, before `LAST_DUMMY`),
+- Enum `DOF_LIMIT` (`tochnog.h`, before `LAST_DUMMY`),
   registered in `database.cc` next to `DOF_TYPE`: DOUBLE, length
   `2*npuknwn`, `no_index`, class DOF, fixed length (the generic parser
   error "Problem reading : dof_limit ... Number of data values expected"

@@ -16,8 +16,7 @@
 - Registered in `database.cc`: `CONTROL_PRINT_DOF_SMOOTH_DOF` (INTEGER,
   variable length, data_required = CONTROL_PRINT_DOF) and
   `CONTROL_PRINT_DOF_SMOOTH_N` (INTEGER, length 1, data_required =
-  CONTROL_PRINT_DOF_SMOOTH_DOF). Enums in `tochnog.h` /
-  `tochnog-mod.h` in sync.
+  CONTROL_PRINT_DOF_SMOOTH_DOF). Enums in `tochnog.h` in sync.
 
 ## Diseño / decisiones
 

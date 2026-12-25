@@ -14,7 +14,7 @@
   `PRINT_ELEMENT_GEOMETRY_PRESENT_NODE_TYPE` (INTEGER, length 1, no index)
   and `ELEMENT_GEOMETRY_PRESENT` (INTEGER, `DATA_ITEM_SIZE`, variable
   length, class ELEMENT).
-- Enums appended before `LAST_DUMMY` in `tochnog.h` / `tochnog-mod.h`.
+- Enums appended before `LAST_DUMMY` in `tochnog.h`.
 - `database.cc`: `name[PLUS_DISPLACEMENT] = "plus_displacement"`. The enum
   value existed (handled in `geometry()`), but without a name the parser
   rejected `-plus_displacement` in `geometry_node_type`,

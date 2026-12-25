@@ -26,7 +26,7 @@
   - `GROUP_MATERI_PLASTI_HYPO_COHESION`: DOUBLE, length 1.
   - `GROUP_MATERI_PLASTI_HYPO_INTERGRANULARSTRAIN`: DOUBLE, length 5.
   - `GROUP_MATERI_PLASTI_HYPO_PRESSUREDEPENDENTVOIDRATIO`: INTEGER, length 1.
-- `tochnog.h` / `tochnog-mod.h` — enums (kept in sync).
+- `tochnog.h` — enums.
 
 ## Implementation details
 

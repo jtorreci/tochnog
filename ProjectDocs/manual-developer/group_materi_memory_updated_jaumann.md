@@ -3,7 +3,7 @@
 ## Implementation (F3, 2026-10-07, BACKLOG C20)
 
 - **Enum**: `UPDATED_JAUMANN` appended right before `LAST_DUMMY` in BOTH
-  `tochnog.h` and `tochnog-mod.h` (same position, so existing values stay
+  `tochnog.h` (same position, so existing values stay
   stable). Keyword `updated_jaumann` registered in `database.cc`
   (`db_initialize`, next to `updated_linear`).
 - **materi.cc, `set_deften_etc()`**:

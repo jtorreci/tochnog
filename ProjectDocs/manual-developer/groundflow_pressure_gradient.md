@@ -6,7 +6,7 @@
   declares the vector dof `pres_grad` (ndim components) with the dof
   type `GROUNDFLOW_PRESSURE_GRADIENT`.
 - Enum: `GROUNDFLOW_PRESSURE_GRADIENT` in `tochnog.h` +
-  `tochnog-mod.h` (in sync).
+  `tochnog-mod.h`.
 - Names: `database.cc` name entry + `db_initialize()` basename branch
   (`pres_gradx`, `pres_grady`, `pres_gradz` via `pres_grad_indx`).
 

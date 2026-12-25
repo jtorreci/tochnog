@@ -5,7 +5,7 @@
 `materi_strain_plasti_tension` (manual Professional 4.42) adds the plastic
 strain `eps_kl_plas` **specifically for the tension model** to the
 `node_dof` records. It uses the 6-component tensor layout of
-[`materi_strain_plasti`](materi_strain_plasti.md) with its own dof
+`materi_strain_plasti` with its own dof
 (labels `epptexx epptexy epptexz eppteyy eppteyz epptezz`).
 
 The dof is filled only in element groups that use the tension model

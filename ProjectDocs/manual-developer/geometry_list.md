@@ -9,7 +9,7 @@ Manual Professional 6.531 and section 9.5. User page:
   `GEOMETRY_LIST`, type `INTEGER`, `data_length = DATA_ITEM_SIZE`,
   `fixed_length = 0` (variable length), `data_class = GEOMETRY`.
   Enum `GEOMETRY_LIST` inserted after `GEOMETRY_LINE` in both
-  `tochnog.h` and `tochnog-mod.h` (same position, headers kept in sync).
+  `tochnog.h` (same position, headers kept in sync).
 - Because the data class is `GEOMETRY`, every generic consumer that accepts
   `-<record> <index>` when `db_data_class(...)==GEOMETRY` accepts
   `-geometry_list` without special-casing: `bounda.cc` (bounda_dof /

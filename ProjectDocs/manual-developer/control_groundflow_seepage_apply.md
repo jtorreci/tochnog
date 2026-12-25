@@ -3,7 +3,7 @@
 ## Where
 
 - Enum: `CONTROL_GROUNDFLOW_SEEPAGE_APPLY` in `tochnog.h` +
-  `tochnog-mod.h` (in sync).
+  `tochnog-mod.h`.
 - Registration: `database.cc` (class CONTROL, INTEGER x1).
 - Combination check: `check.cc` — the three per-timestep groundflow
   control gates (`control_groundflow_consolidation_apply`,

@@ -5,7 +5,7 @@
 - `database.cc` — `STRAIN_VOLUME_RELATIVE_TIME` / `_ABSOLUTE_TIME`
   (DOUBLE, variable length), `_ELEMENT` / `_ELEMENT_GROUP` (INTEGER,
   variable length), `_GEOMETRY` (INTEGER, 2); internal per-element
-  `ELEMENT_STRAIN_VOLUME`. Enums in `tochnog.h` / `tochnog-mod.h`.
+  `ELEMENT_STRAIN_VOLUME`. Enums in `tochnog.h`.
 - `materi.cc`:
   - `strain_volume_setup()` (called at the end of `input()`): rejects
     both tables in one index and a large deformation memory (`-updated`,

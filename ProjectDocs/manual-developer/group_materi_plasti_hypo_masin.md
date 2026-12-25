@@ -83,7 +83,7 @@
   reads parameters, converts tensors 3x3(row-major) to/from Voigt6, maps
   `hisv` to/from `statev`, calls `masin_umat()`, writes back
   stress/tangent/history.
-- `tochnog.h` / `tochnog-mod.h` — enum entries:
+- `tochnog.h` — enum entries:
   `GROUP_MATERI_PLASTI_HYPO_MASIN`, `_STRUCTURE`, `_OCR`,
   `CONTROL_MATERI_PLASTI_HYPO_MASIN_OCR_APPLY`, `_MASIN_CLAY`,
   `_MASIN_CLAY_ADVANCED_PARAMETERS`, `_MASIN_CLAY_AVANCED_DIRECTION`,

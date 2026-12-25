@@ -2,7 +2,7 @@
 
 ## Files and functions
 
-- `tochnog.h` / `tochnog-mod.h` — enums `CONTROL_DATA_COPY`,
+- `tochnog.h` — enums `CONTROL_DATA_COPY`,
   `CONTROL_DATA_COPY_FACTOR`, `CONTROL_DATA_COPY_INDEX`,
   `CONTROL_DATA_COPY_INDEX_FACTOR`.
 - `database.cc` — registrations (copy: `INTEGER`, 2; copy_index:

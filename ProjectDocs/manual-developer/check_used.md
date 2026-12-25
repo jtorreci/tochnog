@@ -14,7 +14,7 @@
   `db( CHECK_USED, 0, &check_used, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS )`.
 - `database.cc:312` — keyword registration:
   `strcpy(name[CHECK_USED], "check_used")`.
-- Enum `CHECK_USED` in `tochnog.h` / `tochnog-mod.h` (must stay in sync).
+- Enum `CHECK_USED` in `tochnog.h` (must stay in sync).
 
 ## Detalles de implementación
 

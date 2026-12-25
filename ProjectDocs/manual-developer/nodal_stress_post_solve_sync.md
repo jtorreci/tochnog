@@ -72,8 +72,7 @@ restricted to the stress recovery.
 ### Global flag
 
 - `long int stress_recovery_post_pass = 0;` — defined in `polynom.cc`
-  (next to `stress_recovery_absolute`), declared `extern` in `tochnog.h` and
-  `tochnog-mod.h` (the two headers must stay in sync).
+  (next to `stress_recovery_absolute`), declared `extern` in `tochnog.h` (the two headers must stay in sync).
 
 ### `top.cc` `top()` — post-solve pass (hoisted after the equilibrium loop)
 

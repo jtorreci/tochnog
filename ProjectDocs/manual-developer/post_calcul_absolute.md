@@ -3,7 +3,7 @@
 ## Implementation (F5 T2 V8)
 
 - **Record:** `database.cc`, INTEGER, length 1, no index, class POST
-  (enum `POST_CALCUL_ABSOLUTE` in `tochnog.h` / `tochnog-mod.h`).
+  (enum `POST_CALCUL_ABSOLUTE` in `tochnog.h`).
 - **Consumer:** `calcul.cc`, `calculate()` reads the switch once and sets
   the file static `calcul_modify_absolute` per item. `calculate_modify()`
   applies `fabs()` to every value of the item, after the multiply and the

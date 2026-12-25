@@ -15,8 +15,7 @@
 - **general.cc**: inertia and convection entries for
   `-MATERI_STRAIN_PLASTI_DIPRISCO`.
 - **check.cc**: `MATERI_STRAIN_PLASTI_DIPRISCO` self-check.
-- **Enum**: `MATERI_STRAIN_PLASTI_DIPRISCO` in `tochnog.h` /
-  `tochnog-mod.h`.
+- **Enum**: `MATERI_STRAIN_PLASTI_DIPRISCO` in `tochnog.h`.
 
 ## Física
 

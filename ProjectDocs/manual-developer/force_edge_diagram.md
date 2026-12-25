@@ -6,7 +6,7 @@
   DOUBLE, `DATA_ITEM_SIZE`, class FORCE, requires `FORCE_ELEMENT_EDGE`). The
   Professional name `force_edge_diagram` reaches it through the
   `force_edge` -> `force_element_edge` prefix translation in `db_number`.
-- `tochnog.h` / `tochnog-mod.h` — enum after `FORCE_ELEMENT_EDGE_NODE_FACTOR`.
+- `tochnog.h` — enum after `FORCE_ELEMENT_EDGE_NODE_FACTOR`.
 - `area.cc` — `area()`, `FORCE_ELEMENT_EDGE` branch of the side loop.
 
 ## Implementation details

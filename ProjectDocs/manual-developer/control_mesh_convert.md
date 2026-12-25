@@ -10,7 +10,7 @@
   - `control_mesh_convert_element_group` (INTEGER, DATA_ITEM_SIZE,
     required control_mesh_convert) — groups on one side of the interface.
 - **New enums**: `CONTROL_MESH_CONVERT`, `CONTROL_MESH_CONVERT_ELEMENT_GROUP`
-  in `tochnog.h` / `tochnog-mod.h` (kept in sync), between
+  in `tochnog.h`, between
   `CONTROL_MESH_GENERATE_TRUSS_BEAM_MACRO` and `CONTROL_MESH_KEEP_ELEMENT`.
 
 ## Algorithm
