@@ -302,3 +302,4 @@ odd/factory/w11-team-g.md
   reader does not clip the elements; the stale developer pages `control_print_tabular.md`,
   `control_print_vtk_dof.md` and `control_print_vtk_dof_calcul.md` under `ProjectDocs/manual-developer/`.
   STATUS: done
+- 2026-12-25 21:35 (orchestrator): tester r1 (MiniMax) PASS WG1-WG5, 7 pages corrected. Docs gate w11-team-g-f1: GATE PASS (/home/jtorreci/dev/tochnog-factory/reports/w11-team-g-f1.txt). Merged into port/integration.
