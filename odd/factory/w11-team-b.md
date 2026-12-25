@@ -283,3 +283,4 @@ odd/factory/w11-team-b.md
   the first slice and the corrections of the last slice inline. Delivery strategy: `feature-branch-chain`, the
   chain of the eight work-unit commits named above; push, pull request and merge remain the owner decisions.
   STATUS: done
+- 2026-12-25 20:05 (orchestrator): coder r1 reviewed (74 of 74 pages). Docs gate w11-team-b-q1: GATE FAIL only on two links to `element_group_apply.md` written in this team log (the pages themselves: strict 0 errors, 74 examples 0 failed, pro-overlap 0). Tester: write that record name in code font in this log, not as a link. Report ~/dev/tochnog-factory/reports/w11-team-b-q1.txt. Tester round 1 launched.
