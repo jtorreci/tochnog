@@ -1,39 +1,38 @@
-# materi_damage_effective_stress (damage stress behaviour)
+# materi_damage_effective_stress
+
+The stress of a model with `materi_damage` is the damaged stress `(1 - d) * sigma_effective`.
+
+**Status:** complete
 
 ## Description
 
-With `materi_damage` the stress follows the Professional manual 2.2.5:
+With a damage model the stress dofs (`materi_stress`) hold the damaged stress:
+the constitutive law acts on the undamaged, or effective, stress, and the
+damaged stress is derived from it after every update:
 
-```
-sigma_damaged = (1 - d) * sigma_undamaged
-```
+    sigma_damaged = (1 - d) * sigma_effective
 
-`materi_stress` (the `sig..` dofs) is the DAMAGED stress; the undamaged
-(effective) stress is kept internally per integration point and evolves
-with the normal material law. This is not a new keyword: it is how every
-model with `materi_damage` and `group_materi_damage_mazars` behaves since
-2026-09-29.
+The effective stress is kept as a per-integration-point state of the material
+and evolves with the ordinary law of the group (elastic, plastic, viscous).
+The input of a model does not change: this page describes the meaning of the
+stress that `materi_damage` produces. There is no keyword and no record for
+the effective stress; the state is internal.
 
-Before that date the GNU version (and the 2014 sfnet source) multiplied the
-already damaged stress by (1 - d) again in every step, so the damage
-compounded: a bar pulled to eps = 6e-4 in 60 steps gave 1436.83 instead of
-85598.32, and at constant strain the stress decayed to zero. Results of
-older GNU runs with damage should be recomputed (`dam` itself was correct).
+The consequences for a calculation:
 
-What it means for a model:
+- At constant strain the damaged stress stays constant: the damage does not
+  accumulate over the time steps.
+- The yield test of a plasticity law combined with damage acts on the damaged
+  stress.
+- A step with `materi_damage_apply -no` or `control_materi_damage_apply index
+  -no` ignores the damage data: `dam` keeps its value and the stress increment
+  of that step is added without the `(1 - d)` factor.
 
-- At constant strain the damaged stress stays constant.
-- Plasticity combined with damage: the yield test acts on the damaged
-  stress (as in the Professional).
-- `materi_damage_apply -no` / `control_materi_damage_apply index -no`: in
-  those timesteps the damage data is ignored: `dam` keeps its value and the
-  stress increments of the step are added without the (1 - d) factor (as
-  in the Professional).
+## Syntax
 
-## Usage
-
-No input. Initialize `materi_stress` and `materi_damage` and give a damage
-law:
+The entry takes no input of its own. A model that shows the behaviour
+declares the stress, elastic strain, total strain and damage dofs, and gives
+a damage record of the group:
 
 ```
 materi_stress
@@ -45,9 +44,18 @@ end_initia
 group_materi_damage_mazars 0  2.6e-4 1. 15000. 1.2 649. 1.05
 ```
 
+## Parameters
+
+| Record | Meaning |
+|---|---|
+| `materi_stress` | Stores the damaged stress (`sigxx` ... `sigzz`) in the `node_dof` records. |
+| `materi_damage` | Stores the damage variable `dam`, clamped to the range 0 to 1. |
+| `group_materi_damage_mazars` | Mazars damage law of the group; it derives the damaged stress from the effective stress. |
+| `materi_damage_apply`, `control_materi_damage_apply` | Switch that ignores the damage data in the selected time steps. |
+
 ## Example
 
-```
+```tochnog
 echo -no
 number_of_space_dimensions 1
 materi_velocity
@@ -61,46 +69,63 @@ node 1  0
 node 2  1
 element 1  -bar2 1 2
 group_type 0  -materi
-group_materi_elasti_young 0  23400.e6
+group_materi_elasti_young 0  2.0
 group_materi_damage_mazars 0  2.6e-4 1. 15000. 1.2 649. 1.05
 group_materi_memory 0  -total_linear
 bounda_dof 0  1 -velx
-bounda_time    0  0. 0. 100. 0.
+bounda_time 0  0.
 bounda_dof 1  2 -velx
-bounda_time    1  0. 1. 100. 1.
-control_timestep 0  1.e-5 6.e-4
+bounda_time 1  1.e-3
+control_timestep 0  0.1 0.5
+target_item 0 -node_dof 2 -dam
+target_value 0 0.972676 1.e-5
+target_item 1 -node_dof 2 -sigxx
+target_value 1 2.73237e-5 1.e-9
 end_data
 ```
 
-Result: `dam` 0.9939032534, `sigxx` 85598.32 = (1 - d) * E * eps (same in
-the Professional 02-08-2026). Self-checking inputs:
-`validation-suite/test-2026/damage_stress1.dat` (load),
-`damage_stress_hold1.dat` (load and hold), `damage_stress_3d1.dat` (3D,
-compression and shear, load and hold).
+The bar is stretched to a total strain of 5e-4 in five steps with E = 2.0.
+`dam` reaches 0.972676 and `sigxx` is `(1 - 0.972676) * 2.0 * 5e-4`, that is
+2.73237e-5. The elastic strain `epexx` is still 5e-4: the damage scales the
+stress, not the strains. Look at the two targets of node 2.
+
+## Output
+
+The damaged stress in the `sig*` dofs and the damage in `dam`. The effective
+stress is an internal state and is not written to the database.
+
+## Notes
+
+- Results of runs made before the effective stress was kept as a state must
+  be recomputed. The earlier code multiplied the stress of the previous step
+  by `(1 - d)` again at every step, so the damage compounded, a constant
+  strain made the stress decay towards zero and the stress came out far too
+  low (for the bar of the damage tests 1436.83 instead of 85598.32), while
+  `dam` itself was correct.
+- A restart from a printed database starts from the damaged stress dofs, so
+  the first step after a restart behaves like the first step of a run.
+- A model with damage evaluates the stress on the integration-point state
+  instead of on the nodal stress dofs; in a non-uniform mesh the stress
+  history is therefore not smoothed through the nodes. Homogeneous
+  single-element models are not affected.
+- Direct stress cut-offs (`materi_direct_full_mc`, `materi_direct_cutoff`,
+  `materi_compression_cutoff`) act on the damaged stress.
+- The triaxiality factor of the Mazars law is built from the xx, xy and xz
+  stress components in both programs; it is not objective, so a compressive
+  xx stress combined with xy or xz shear gives an orientation-dependent `dam`.
 
 ## Differences with the Professional version
 
-- **Mazars equivalent strain** (deliberate divergence, class A, project
-  decision 2026-10-12; BACKLOG C7). GNU: manual 2.2.5, eps_eq =
-  sqrt(sum <eps_i>+^2) of the positive principal strains (hex8
-  diag(2e-4,-3e-4,1e-4): dam 0.28610207515). Professional 02-08-2026:
-  accumulates them in ascending order as s = 2 s + eps^2 (weights 4, 2, 1;
-  the 2014 accumulation defect the GNU fixed on 2026-08-10): dam 0.36409.
-  It differs whenever two or three principal strains are positive, also
-  through a von Mises + damage path (bar with `vonmises 3e6`: GNU dam
-  0.925365, eppxx 1.87868e-4; Professional 0.96946, 1.368e-4). Guard
-  tests `test-2026/damage_mazars_eq_two_positive1`,
-  `damage_mazars_vonmises1`. Index:
+- **Mazars equivalent strain** (`C7`, class A, deliberate divergence): the GNU
+  uses `eps_eq = sqrt(sum <eps_i>+^2)` over the positive principal strains,
+  as the theory states. The Professional program accumulates the positive
+  principal strains in ascending order as `s = 2 s + eps^2`. The two agree
+  when one principal strain is positive and differ when two or three are
+  positive, also through a von Mises + damage path. Index and measurements:
   [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
-- The triaxiality factor gamma is built from the xx, xy, xz stress
-  components in both codes (not objective: a compressive xx with xy or xz
-  shear gives an orientation-dependent `dam`). Same in the Professional,
-  so not a divergence; noted in BACKLOG C7, no fix planned.
-- `group_materi_memory -updated` without `materi_displacement`: the bar
-  example gives the same total strain (6.0e-4), `dam` and stress as with
-  `-total_linear` and as the Professional (checked 2026-11-29, test
-  `damage_stress_updated1`).
-- Re-enabling damage after timesteps with `control_materi_damage_apply -no`
-  and a non-zero damage: not verified against the Professional.
-- A restart from a printed database starts from the damaged stress (the
-  effective stress is internal and not printed).
+
+## History
+
+- The effective stress state was introduced to remove the compounding damage
+  defect of the 2014 source, fixed on 2026-09-29; the divergence `C7` was
+  decided by the project owner on 2026-10-12 (BACKLOG C7).

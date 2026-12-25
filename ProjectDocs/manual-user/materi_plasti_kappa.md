@@ -1,89 +1,148 @@
 # materi_plasti_kappa
 
-## What it does
+Initialization record that adds the size of the accumulated plastic strain, the isotropic hardening variable kap, to the nodal dof records.
 
-`materi_plasti_kappa` (manual Professional 4.24) is an initialization
-option that adds the scalar dof `kap` to the `node_dof` records: the size
-of the plastic strain,
+**Status:** complete
+
+## Description
+
+`materi_plasti_kappa` is an initialization record. It adds one scalar
+dof, named `kap`, to the `node_dof` records. The dof holds the
+accumulated size of the plastic strain,
 
 ```
-d(kappa)/dt = sqrt( 0.5 * d(eps_p)/dt : d(eps_p)/dt )
+kappa = integral of sqrt(0.5 d(eps_p)/dt : d(eps_p)/dt) dt
 ```
 
-(manual theory section "Isotropic hardening and softening"). It is the
-isotropic hardening parameter of the plasticity laws: a
-`dependency_item ... -kap` / `dependency_diagram` makes a yield parameter
-(for example `group_materi_plasti_vonmises`) a function of kappa, and the
-Hardening-Soil and Mohr-Coulomb hardening-softening laws read it
-directly.
+which is the standard isotropic hardening variable of the plasticity
+laws. The laws use it in two ways: a `dependency_item` with `-kap` and
+a `dependency_diagram` makes a yield parameter a function of `kappa`,
+and the softening laws read `kap` directly. These are
+`group_materi_plasti_mohrcoul_softening`, the Mohr-Coulomb
+hardening-softening family when `materi_plasti_kappa_shear` is absent,
+`group_materi_plasti_vonmises_nadai` and
+`group_materi_failure_plasti_kappa`.
 
-## Why it is useful
+The value is kept per integration point: each point hardens with its
+own history. The nodal `kap` in the output is the weighted average of
+the adjacent integration points with the same recovery weights as the
+strain tensors, and is shown as 0 where that average is negative. The
+constitutive update always uses the integration-point value. The nodal
+value is output only, except when the mesh is rebuilt
+(`control_mesh_new_mesh`), where it is mapped to the new mesh.
 
-It gives isotropic hardening/softening and lets the user plot or target
-the accumulated plastic strain.
+The plasticity law that reads the dof needs `materi_stress` and
+`materi_strain_plasti`. The dof can be reset and reported under its name
+`kap` in `target_item`, `post_point_dof`, plot filters and control
+resets.
 
-Since 2026-10-11 (F4 T6f) kappa is kept per INTEGRATION POINT, as the
-plastic strain it integrates: each point hardens with its own history.
-Before, the GNU version read back the nodal (averaged) kappa interpolated
-to the point, so the hardening lagged and was smeared; `validation_3`
-(von Mises plate with a hole) had its displacements up to 1.25 % (of the
-field maximum) off the Professional (now 0.06 %) and its nodal kappa
-11.6 % off (now 2.7 %).
-The nodal `kap` written to the output is the mean of the adjacent
-elements' values, with the same recovery operator as the strains.
-
-## Input
-
-In the initialization part:
+## Syntax
 
 ```
 materi_velocity
 materi_displacement
 materi_stress
+materi_strain_total
 materi_strain_plasti
 materi_plasti_kappa
 end_initia
 ```
 
-| Record | Meaning |
-|--------|---------|
-| `materi_plasti_kappa` | Adds the `kap` dof (size of the plastic strain) to the node_dof records; per integration point it is the hardening parameter. |
+The record takes no index and no value; it adds one scalar dof.
+
+## Parameters
+
+| Parameter | Meaning |
+|---|---|
+| `kap` | Accumulated size of the plastic strain at the material point (dof name). |
 
 ## Example
 
-`validation-suite/test-2026/kappa_ip_state1.dat`: two quad4 (membrane),
-von Mises 24.3 hardening to 248.3 at kap 1:
+One membrane quad4 of a von Mises material whose yield stress grows
+linearly with `kap` from 24.3 at 0 up to 248.3 at 1, pushed down by a
+prescribed vertical velocity for one step of 0.1:
 
-```
+```tochnog
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_displacement
+materi_stress
+materi_strain_total
+materi_strain_plasti
+materi_plasti_kappa
+end_initia
+node 1 0 0
+node 2 1 0
+node 3 0 1
+node 4 1 1
+element 1 -quad4 1 2 3 4
+bounda_dof 0 1 -velx -vely
+bounda_time 0 0. 0. 1.e10 0.
+bounda_dof 1 2 -vely
+bounda_time 1 0. 0. 1.e10 0.
+bounda_dof 2 3 -vely
+bounda_time 2 0. -0.1 1.e10 -0.1
+bounda_dof 3 4 -vely
+bounda_time 3 0. -0.1 1.e10 -0.1
+group_type 0 -materi
+group_materi_elasti_young 0 7.e3
+group_materi_elasti_poisson 0 0.2
+group_materi_memory 0 -total_linear
+group_materi_membrane 0 -yes
 group_materi_plasti_vonmises 0 24.3
 dependency_item 1 -group_materi_plasti_vonmises 0 -kap 2
 dependency_diagram 1 0. 1. 24.3 248.3
+control_timestep 10 0.1 0.1
+target_item 0 -node_dof 4 -kap
+target_value 0 0.00547176 1.e-7
+end_data
 ```
 
-The top is pushed down 0.01; the bottom reactions equal the Professional
-02-08-2026 within 1e-3 (node 1 vely -11.912).
+After the step the nodal `kap` at node 4 is 0.00547176; the von Mises
+yield stress has grown from 24.3 to about 25.5 along the diagram.
+
+## Notes
+
+- The update of the dof is `new_kappa = old_kappa + sqrt(0.5 inc_epp :
+  inc_epp)`, where `inc_epp` is the plastic strain increment of the
+  plasticity return of the current step.
+- Within a time step the yield and flow rules that depend on `kap` use
+  its value from the previous global iteration at the integration
+  point, as the Professional does; at convergence this is the
+  end-of-step value. The hardening-soil law does not read `kap`: it
+  forms its hardening variable from its own plastic strain dof of
+  `materi_strain_plasti_hardsoil`, so its result does not depend on the
+  number of global iterations.
+- The other plastic state dofs (`kapsh`, `c1his`, `rho`, `dam`) are
+  integration-point states as well.
 
 ## Differences with the Professional version
 
-- Since 2026-12-06 (C151), within a time step the plasticity laws that
-  depend on this variable use its value from the previous global
-  iteration at the integration point, as the Professional 02-08-2026; with
-  converged global iterations this is the end-of-step value, with few
-  iterations the result depends on their number in both programs. The
-  hardening-soil law (gamma_p) is the exception: it uses the value updated
-  inside its own return, and its result does not depend on the number of
-  iterations.
-- Nodal `kap` (K15, RESOLVED 2026-11-28, = Professional): the node value
-  is the weighted average of the integration-point kappa of the adjacent
-  elements, recomputed every step and shown as 0 where the average is
-  negative (the least-squares extrapolation can undershoot at the edge of
-  the plastic zone). Before, the GNU accumulated increments and clamped
-  every step, which kept the clipped undershoots: up to 15 % above the
-  Professional at the edge of the plastic zone. `validation_3` with 10
-  iterations: kap = Professional to 1.4e-4 (test
-  `plasti_kappa_nodal_absolute1`). The nodal kap is output only (the
-  hardening reads the integration-point kappa), except when the mesh is
-  rebuilt (`control_mesh_new_mesh`, GNU only), where the nodal values
-  are mapped to the new mesh.
-- The other plasticity state variables (`kapsh`, `pc` of cap1, `rho`,
-  `dam`) are still read back from the nodes (BACKLOG C68).
+- No known differences for the dof itself; the nodal recovery is the
+  weighted average of the integration-point values clamped at 0, as in
+  the Professional.
+- When `group_materi_plasti_mohr_coul_hardening_softening` runs without
+  `materi_plasti_kappa_shear`, the GNU uses this dof `kap` as the
+  hardening variable of the interpolation while the Professional stops
+  with `materi_plasti_kappa_shear should be initialised` (row
+  `MC-HS-KAPPA-FALLBACK` of
+  [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md)).
+
+## See also
+
+- [materi_plasti_kappa_shear](materi_plasti_kappa_shear.md)
+- [dependency_item](dependency_item.md)
+- [group_materi_plasti_mohr_coul_hardening_softening](group_materi_plasti_mohr_coul_hardening_softening.md)
+- `group_materi_plasti_vonmises_nadai`
+
+## History
+
+- 2026-10-11: `kap` kept per integration point (feature F4 T6f); the
+  von Mises plate with a hole (`validation_3`) moved from 1.25 % to
+  0.06 % of the maximum displacement of the Professional.
+- 2026-11-28: nodal recovery as the Professional (audit `K15`).
+- 2026-12-06: `kap` used from the previous global iteration at the
+  integration point (BACKLOG `C151`).
+- Tests: `test-2026/kappa_ip_state1`, `plasti_kappa_nodal_absolute1`,
+  `hardsoil_kappa_iterations1`, `materi_strain_total_kappa1`.

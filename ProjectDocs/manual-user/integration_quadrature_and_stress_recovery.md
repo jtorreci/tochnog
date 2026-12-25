@@ -1,44 +1,52 @@
 # Integration quadrature and nodal stress recovery
 
-This note describes the default element integration of the GNU version and
-how the nodal stresses are recovered from the integration-point stresses.
-It exists because the GNU version aligns these with Tochnog Professional.
+The default integration rules of the continuum elements and the recovery of the nodal stresses from the integration-point stresses.
 
-## Default integration
+**Status:** complete
 
-For the tensor-product elements (`bar2`, `bar3`, `bar4`, `quad4`, `quad9`,
-`quad16`, `hex8`, `hex27`, `hex64`) the default is the **Gauss** rule with
+## Description
+
+### Default integration rules
+
+For the tensor-product elements the default rule is Gauss integration with
 one point per node direction:
 
 | element | default rule |
 |---|---|
-| quad4 / hex8 | 2x2 / 2x2x2 Gauss |
-| quad9 / hex27 | 3x3 / 3x3x3 Gauss |
-| tet10 | Keast 5-point rule (centroid + 4 interior points, degree 3) |
+| `bar2` | 1 point |
+| `bar3`, `bar4` | 3 points, 4 points |
+| `quad4`, `hex8` | 2 x 2, 2 x 2 x 2 Gauss |
+| `quad9`, `hex27` | 3 x 3, 3 x 3 x 3 Gauss |
+| `quad16` | 4 x 4 Gauss |
+| `tria3` | 1 point at the centroid; `-maximal` 3 points at the nodes |
+| `tria6` | 7 points (degree 5); `-minimal` 4 points (degree 3) |
+| `tet4` | 1 point; `-maximal` the 5-point Keast rule |
+| `tet10` | 5 points (Keast, degree 3) for every `group_integration_points` value |
+| `prism6` | 6 interior points; `-minimal` 2 points |
+| `prism15` | 21 points (7 triangle points x 3 z levels) for every value |
 
-This matches the Tochnog Professional default. Axisymmetric element groups
-(`group_axisymmetric -yes`) use the same default since F4 T4 (2026-10-09):
-the quad4 is integrated with 2x2 Gauss and the quad9 with 3x3 Gauss, as the
-Professional does. Before, the GNU forced a 1-point rule for axisymmetric
-`materi_velocity` and refused the quadratic elements ("not available for
-axisymmetric analysis"); the hoop term was then constant over the element
-and the quad4 hourglass modes were not restrained.
+The `hex64` element is accepted by neither version.
 
-The `group_integration_method`
-and `group_integration_points` records still override it per element group
-(`-gauss`, `-lobatto`, `-reduced`, and `-minimal` / `-maximal` /
-`-normal`). The `-reduced` method with its factor record is described
-in [group_integration_method_reduced](group_integration_method_reduced.md)
-(F4 T6f C80, 2026-10-16).
-The SRI keyword is unchanged.
+The axisymmetric element groups (`group_axisymmetric -yes`) use the same
+defaults: a `quad4` is integrated with 2 x 2 Gauss and a `quad9` with 3 x 3
+Gauss, as in the Professional. The hoop term is therefore not constant over
+the element and the hourglass modes of the `quad4` are restrained.
 
-With `group_integration_method -lobatto` in an axisymmetric group, an
-element that touches the symmetry axis (a node with radius below 1e-9)
-is integrated with the Gauss rule instead, as the Professional does:
-the Lobatto points at r=0 have zero volume and an infinite hoop strain
-term u/r (before 2026-10-13 the GNU produced NaN velocities, sfnet
-`tube1`). The other elements of the group keep the Lobatto rule.
-Minimal example (one element on the axis):
+### Rules selected by the input
+
+`group_integration_method` and `group_integration_points` override the
+default per element group. The method is `-gauss`, `-lobatto` or `-reduced`;
+`-reduced` is described, with its factor record and the hourglass warning, in
+[group_integration_method_reduced](group_integration_method_reduced.md). The
+method applies to the tensor elements (bars, quads, hexes); the triangles,
+tetrahedra and prisms use their fixed rules.
+
+With `group_integration_method -lobatto` in an axisymmetric group, an element
+with a node on the symmetry axis (radius below 1e-9) is integrated with the
+Gauss rule instead: the Lobatto points at r = 0 have zero volume and an
+infinite hoop strain term u/r. The other elements of the group keep the
+Lobatto rule. The same switch applies to `-reduced`, for any factor, also
+when the reduced points are off the axis. One element on the axis:
 
 ```
 group_type 0 -materi
@@ -51,64 +59,85 @@ node 4 1. 1.
 element 1 -quad4 1 2 3 4
 ```
 
-The `tet10` rule is the Professional one since F4 T4 (2026-10-09). The
-former nodal rule integrated only linear integrands exactly, so a
-quadratic tetrahedron mesh under gravity gave sigzz -0.894 instead of the
-exact -1 (`tet10_2`); the 5-point rule gives -1.
+The `tria6` integrates with the 7-point rule by default and with `-maximal`,
+and with a 4-point degree-3 rule (centroid weight -27/48) under `-minimal`.
+All its points are interior, so an axisymmetric `tria6` with a node on the
+axis keeps its rule. The `-minimal` rule has a negative centroid weight and
+the element stiffness is then indefinite (one negative eigenvalue) on curved
+or axisymmetric elements once Poisson's ratio exceeds about 0.4 (0.43 to 0.49
+for a curved plane element, 0.39 for an axisymmetric element on the axis).
+Straight plane elements are exact and equal to the 7-point stiffness, and the
+default 7-point rule is positive semi-definite in every case. Do not use
+`-minimal` for a `tria6` with curved or axisymmetric elements and nu > 0.4.
 
-The mass matrix is the row-sum lumped mass (quadrature-invariant), and the
-interface elements keep their nodal (Lobatto) integration. The exceptions
-are the `tet10` and the `tria6`: their row sums give negative (tet10) or
-zero / negative (tria6) corner masses, so the GNU lumps them with the
-positive HRZ masses (the consistent-mass diagonal scaled to the element
-total: tet10 corner V/36, mid-edge 4V/27; tria6 corner A/19, mid-side
-16A/57, r-weighted when axisymmetric; see the differences below).
+The `prism15` keeps its 21 points under `-minimal`; the 8-point rule of the
+Professional is refused because its negative weight makes the element
+stiffness indefinite (see [prism15](prism15.md)). The `prism6` honours
+`-minimal` with the 2-point rule (the triangle centroid at the two Gauss
+levels, weight 1/4 each); it is under-integrated (one spurious mode per
+element, restrained by the mesh in every case tried), passes the patch test
+and halves the bending error of the 6-point rule. The `tria3` `-maximal` rule
+uses the 3 nodes; its axisymmetric form uses 1 point at the centroid when an
+element has a node on the axis, because the hoop term of a point at r = 0 is
+infinite. Default and `-minimal` are 1 point for `tria3`.
 
-The `tria6` (since 2026-10-16, F4 T6f C66) integrates with the manual
-6.623 rules, = Professional: 7 points (degree 5) by default and with
-`-maximal`, 4 points (degree 3, centroid weight -27/48) with `-minimal`;
-axisymmetric groups are accepted, and an element with a node on the axis
-keeps its rule (all points are interior). Before, a 6-point nodal rule was
-used for every value and axisymmetric tria6 groups were refused.
+The `number_of_integration_points` record in the initialization part sizes the
+per-element integration-point storage of `element_dof` and `element_intpnt_dof`.
+Its default is 27, which covers every built-in rule. A rule that needs more
+points stops the run with a message that asks for a larger
+`number_of_integration_points` (the check is active when `element_dof` is
+stored, which is the default).
 
-**Limitation of the tria6 `-minimal` rule** (owner decision 2026-10-17):
-the negative centroid weight makes the element stiffness indefinite (one
-negative eigenvalue) on curved or axisymmetric elements once Poisson's
-ratio exceeds about 0.39-0.49 (plane strain curved 0.43-0.49, axisymmetric
-on the axis 0.39). Straight plane elements are exact (equal to the
-7-point stiffness) and the default 7-point rule is positive semi-definite
-in every case. Do not use `-minimal` for tria6 with curved or
-axisymmetric elements and nu > 0.4; keep the default rule. The prism15
-`-minimal` 8-point rule of the Professional is refused instead (C82)
-because it is indefinite already on a regular prism at nu = 0.3.
+### Mass matrix and lumping
 
-## Nodal stress recovery
+The mass matrix is row-sum lumped; the lumped masses are the row sums of the
+element mass and do not depend on the quadrature. Interface elements keep
+their nodal (Lobatto) integration. The exceptions are the `tet10` and the
+`tria6`, whose row sums give negative corner masses (tet10) or zero and
+negative corner masses (tria6); the GNU lumps them with the positive HRZ
+masses, the diagonal of the consistent mass scaled to the element total:
+`tet10` corner V/36 and mid-edge 4V/27; `tria6` plane corner A/19 and
+mid-side 16A/57, axisymmetric the r-weighted diagonal scaled to 2 pi A r_c.
 
-The stresses are stored at the nodes. For the interior Gauss rules the
-GNU version now recovers them the way the Professional does: a per-element
-least-squares fit of the integration-point stresses evaluated at the nodes,
-assembled as the arithmetic mean over the elements that share the node. The
-fit is the linear field `1,x,y` (2D) or `1,x,y,z` (3D) in the PHYSICAL
-coordinates for every quad/brick Gauss rule (quad4 2x2, quad9 2x2 and
-3x3, hex8 2x2x2, hex27 2x2x2 and 3x3x3), the `tet10` 5-point rule and
-the `prism6` 6-point rule; the 1-point quad4/hex8 take the point value
-(F4 T6f K21 2026-10-12 and C70 2026-10-13). The resulting nodal stress
-field matches the Professional (the `beam2d` / `beam2d_1` cantilever
-corner stress and the `post4` moment are the discriminating examples;
-`test-2026/recovery_*` cover distorted and curved elements).
+The groundflow velocity and the condif absorption of a `tria6` use the same
+HRZ weight: a uniform pressure gradient gives the velocity k dp/dx at every
+node, corners included, and a uniform temperature decays at the same rate at
+every node.
 
-With `group_integration_method -lobatto` (F4 T6f C79, 2026-10-13) the
-same arithmetic mean over the elements applies. When the Lobatto points
-sit at the nodes (quad4, quad9, hex8, hex27 with the default
-`-maximal` points) each element contributes the value of its point at
-the node; with `group_integration_points -minimal` the quad9 / hex27
-points are the element corners and each element contributes the
-physical linear fit of those corner values, as for its 2x2 Gauss rule.
-Before, the GNU weighted the Lobatto elements by their volume (a node
-shared by a small and a large element leaned towards the large one) and
-gave zero stress at the mid-side and centre nodes of a `-minimal`
-quad9 / hex27. Minimal example (two elements of different size sharing
-the nodes 2 and 5):
+### Nodal stress recovery
+
+The stresses are stored at the nodes as the arithmetic mean over the elements
+that share the node of a per-element nodal value. The per-element value is a
+least-squares fit of the integration-point stresses evaluated at the node;
+[nodal_stress_recovery](nodal_stress_recovery.md) gives the rule element by
+element. In summary:
+
+- the Gauss rules of the bars, quads and hexes, the `-reduced` rules, `tria3`,
+  `tria6`, `tet4` `-maximal`, `tet10`, `prism6` with 6 points and `prism15`
+  fit the linear field `1,x,y` (2D) or `1,x,y,z` (3D) in the PHYSICAL
+  coordinates and evaluate it at the node. For `-reduced` this holds also
+  when its points sit at the nodes;
+- a 1-point rule takes the point value (`bar2` default, `quad4`, `hex8`
+  under `-minimal`); the `quad9` under `-minimal` has 2 x 2 points and
+  takes the linear fit;
+- Lobatto `-maximal`, whose points are the nodes (`bar3`, `bar4`, `quad4`,
+  `quad9`, `quad16`, `hex8`, `hex27`), contributes the value of the point at
+  the node;
+- `prism6` `-minimal` uses the weighted mean `sum_g h_n(g) sigma_g /
+  sum_g h_n(g)` of its two point values;
+- an axisymmetric `quad4` or `quad9` with a node exactly on the axis uses the
+  shape-function weighted average of its point values; an element that only
+  comes close to the axis (r = 1e-6) uses the linear fit.
+
+With `group_integration_method -lobatto` the same arithmetic mean over the
+elements applies. When the Lobatto points sit at the nodes (`quad4`, `quad9`,
+`hex8`, `hex27` with the default `-maximal` points) each element contributes
+the value of its point at the node. With `group_integration_points -minimal`
+the `quad9` and `hex27` points are the element corners and each element
+contributes the physical linear fit of those corner values, as for its 2 x 2
+Gauss rule. The elements are not weighted by their volume: a node shared by a
+small and a large element counts both with weight 1. Minimal example (two
+elements of different size sharing the nodes 2 and 5):
 
 ```
 group_type 0 -materi
@@ -123,134 +152,189 @@ element 1 -quad4 1 2 4 5
 element 2 -quad4 2 3 5 6
 ```
 
-The `post_calcul -materi_stress -force` section forces of an
-axisymmetric `-lobatto` element touching the axis use its Gauss rule
-too (the rule it was integrated with; before, the Lobatto rule gave a
-wrong moment).
+The `post_calcul -materi_stress -force` section forces of an axisymmetric
+`-lobatto` element that touches the axis use its Gauss rule too, that is the
+rule it was integrated with; with the Lobatto rule the moment would be wrong.
 
-The recovery operator depends on the element geometry, so it is built
-per element and cached while the element is visited (since C70 also for
-the 3D elements; before, the natural-coordinate factors were computed once
-per run, F4 T9).
+The recovery operator depends on the element geometry, so it is built per
+element and cached while that element is visited. The 3D elements cache it
+too.
 
-## When a stored reference value changes
+A stored static or dynamic reference value produced under an older Lobatto
+default can change when the quadrature changes. Re-run the model and
+recalibrate the target if the new value matches the Professional.
 
-Because the default quadrature changed, stored static/dynamic reference
-values produced under the old Lobatto default (for example some test
-targets calibrated to it) can change. Re-run the model and recalibrate the
-target if the new value matches the Professional.
+## Syntax
+
+```
+group_integration_method               <index> -gauss|-lobatto|-reduced
+group_integration_points               <index> -minimal|-normal|-maximal
+group_integration_method_reduced_factor <index> <factor>
+group_axisymmetric                     <index> -yes|-no
+number_of_integration_points           <n>
+```
+
+`number_of_integration_points` belongs to the initialization part, before
+`end_initia`; the other four records belong to the data part and take the
+element group as their index. `group_integration_method_reduced_factor` is
+described on the [group_integration_method_reduced](group_integration_method_reduced.md)
+page.
+
+## Parameters
+
+| Parameter | Meaning |
+|---|---|
+| `group_integration_method` | Integration rule of an element group: `-gauss` (default), `-lobatto` (nodal points) or `-reduced` (points between the nodes and the centre, weighted by the reduced factor). Read for the bars, quads and hexes only. |
+| `group_integration_points` | Number of points of the rule: `-minimal` (fewest), `-normal`, or `-maximal` (most). The default is `-maximal`, except for `bar2`, `tria3` and `tet4`, whose default is `-minimal`. `-normal` equals `-maximal` for the tensor elements, `tria6` and `prism6`, and `-minimal` for `tria3` and `tet4`. |
+| `group_integration_method_reduced_factor` | Positive factor f of the `-reduced` rule; `f` = 1 puts the points at the nodes, a large `f` approaches the 1-point rule. Default 10. A value of 0 or less is an input error. |
+| `group_axisymmetric` | `-yes` selects axisymmetric (r, z) analysis of a 2D mesh; `-no` (default) is plane analysis. |
+| `number_of_integration_points` | Initialization-part record: number of integration-point slots stored per element in `element_dof` and `element_intpnt_dof`. Default 27. A rule that needs more points stops the run. |
+
+## Example
+
+A single `quad4` element, stretched by 1e-3 along x over one second and free
+to contract in y. Its default rule is 2 x 2 Gauss:
+
+```tochnog
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_displacement
+materi_strain_total
+materi_stress
+end_initia
+node 1 0 0
+node 2 2 0
+node 3 0 1
+node 4 2 1
+element 1 -quad4 1 2 3 4
+group_type 0 -materi
+group_materi_elasti_young 0 1.
+group_materi_elasti_poisson 0 0.3
+group_materi_memory 0 -total_linear
+bounda_dof 0 -ra 1 3 -ra -velx
+bounda_time 0 0. 0. 1. 0.
+bounda_dof 1 -ra 2 4 -ra -velx
+bounda_time 1 0. 0. 1. 1.e-3
+bounda_dof 2 1 -vely
+bounda_time 2 0. 0. 1. 0.
+control_timestep 0 1. 1.
+target_item 0 -node_dof 1 -sigxx
+target_value 0 5.4945e-04 1.e-6
+end_data
+```
+
+The element is 2 units long, so the prescribed velocity of 1e-3 gives the
+strain 5e-4. The stress `sigxx` of the nodes is 5.4945e-4
+(`E/(1-nu^2)` times the strain, because the element is in plane strain with a
+free lateral contraction).
+
+## Notes
+
+- The `-reduced` method with `group_integration_method_reduced_factor`
+  replaces the older SRI switch for the new models;
+  `group_element_selective_reduced_integration` is unchanged and keeps its
+  own effect on the full rule of a `quad4` or `hex8`.
+- A `prism12` or `prism18` with `group_integration_points -minimal` also keeps
+  its default positive rule (14 and 21 points); see [prism12](prism12.md) and
+  [prism18](prism18.md).
+- The `post_point_dof` of a recovered field interpolates the averaged nodal
+  field, so it agrees with `node_dof`; see the difference `PPD` below.
+- A `hex64` element and a `prism15` with `-minimal` are refused or replaced
+  by the positive rule as described above.
 
 ## Differences with the Professional version
 
-- **Nodal stresses of `-lobatto` elements** (BACKLOG C79) — RESOLVED
-  2026-10-13 (F4 T6f C79): quad4, quad9, hex8 and hex27 Lobatto rules now
-  = Professional (arithmetic mean; sfnet `tube1` node (1.25,0) sigxx
-  -407.64, before -494.42). The bar2/bar3/bar4 and quad16 rules (Gauss,
-  Lobatto, `-reduced`) follow the Professional since 2026-10-16 (BACKLOG
-  C67, [nodal_stress_recovery](nodal_stress_recovery.md)); the `hex64`
-  is accepted by neither version.
-- **`group_integration_method -reduced`** (BACKLOG C80) — implemented
-  2026-10-16 (F4 T6f C80), = Professional when the factor is given.
-  Without `group_integration_method_reduced_factor` the GNU uses the
-  manual default 10 and the Professional uses 1 (deliberate divergence,
-  class A, project owner 2026-10-16). Details and the hourglass warning:
+Each item is a row of
+[DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
+
+- **Lumped mass of the `tet10`** (`TET10-HRZ`, deliberate divergence). The GNU
+  lumps the `tet10` with positive HRZ masses, corner V/36 and mid-edge 4V/27.
+  The Professional row-sums its 5-point rule and gets corner -V/20 and
+  mid-edge V/5; the negative corner masses make a sudden-gravity column fail
+  in its solver, while the GNU run is stable. Static results are the same.
+- **Lumped mass of the `tria6`** (`TRIA6-HRZ`, deliberate divergence). The GNU
+  lumps the `tria6` with positive HRZ masses for every `group_integration_points`
+  value: plane corner A/19 and mid-side 16A/57, axisymmetric the r-weighted
+  diagonal scaled to 2 pi A r_c. The Professional row-sums its rule, which
+  gives zero corner masses in plane analysis and axisymmetric corner
+  masses of both signs (`-pi/60` at r = 1, `pi/30` at r = 2 on the row's
+  probe). The groundflow velocity and the condif absorption of a `tria6` use
+  the same
+  weight in the GNU. Static results are the same.
+- **`post_point_dof` inside a `tet10`** (`TET10-PPOINT`, deliberate
+  divergence). The GNU interpolates the 10 nodal values with the quadratic
+  `tet10` shape functions; the Professional interpolates linearly from the 4
+  corner nodes.
+- **Integration points of the `prism6`** (`C75`, deliberate divergence). The
+  GNU keeps 3 interior triangle points (2/3, 1/6, 1/6) times 2 Gauss levels,
+  exact to degree 2 in the triangle, for the default, `-normal` and `-maximal`
+  rules and also with inertia. The Professional samples the 3 triangle corners
+  times 2 z levels, exact to degree 1 only. The GNU rule halves the bending
+  error of a prism6 cantilever. Results agree where the stress is linear in
+  the element; otherwise prism6 stresses and displacements differ slightly.
+- **`prism15` with `group_integration_points -minimal`** (`C82`, deliberate
+  divergence). The GNU keeps the positive 21-point rule. The 8-point rule of
+  the Professional has a negative centroid weight and an indefinite element
+  stiffness; see [prism15](prism15.md).
+- **Point counts of `tria3` and `tet10` under `-maximal`** (`C83`, deliberate
+  divergence from the manual). The manual speaks of 4 and 10 points without
+  giving them. Both versions use the 3 nodes of the `tria3` and the 5 Keast
+  points of the `tet10`; a positive 10-point tetrahedron rule exists but no
+  version uses it. The axisymmetric `tria3` `-maximal` rule equals the
+  Professional: 3 nodal points, and 1 centroid point in an element with a node
+  on the axis.
+- **`post_point_dof` of a recovered field** (`PPD`, deliberate divergence).
+  The GNU interpolates the averaged nodal stress and strain field, so the post
+  point is consistent with `node_dof`; the Professional uses an element-local
+  recovered value. Targets on a recovered `post_point_dof` inherit the
+  difference.
+- **`number_of_integration_points`** (`NIP`, GNU extension). A
+  GNU-only initialization record; the Professional rejects the name and sizes
+  its storage with its own per-operation default.
+- **Default factor of the `-reduced` rule** (`C80`). Without the
+  `group_integration_method_reduced_factor` record the GNU uses the manual
+  default 10 and the Professional uses 1; see
   [group_integration_method_reduced](group_integration_method_reduced.md).
-- **Lumped mass / capacity of the `tet10`** (deliberate divergence,
-  project owner 2026-10-09; DIVERGENCES TET10-HRZ). GNU: positive HRZ
-  lumping, corner V/36 and mid-edge 4V/27 (the diagonal of the
-  consistent mass scaled to the element total). Professional 02-08-2026:
-  row-sum lumping of its 5-point rule, corner -V/20 and mid-edge V/5;
-  the negative corner masses make dynamics unstable (sudden gravity on a
-  48-tet10 column: the Professional solver fails, a GNU row-sum build
-  diverges to 5e8). Static results are unaffected.
-- **Lumped mass / capacity of the `tria6`** (deliberate divergence,
-  project owner 2026-10-16; DIVERGENCES TRIA6-HRZ). GNU: positive HRZ
-  lumping of every h-weighted dof (velocity, temperature, pressure,
-  density, the h-weighted state variables): plane corner A/19 and
-  mid-side 16A/57; axisymmetric the r-weighted diagonal int N_i^2 2 pi r
-  dA scaled to 2 pi A r_c; the same masses for every
-  `group_integration_points` value. Professional 02-08-2026: row sum,
-  corner 0 in plane analysis (a free one-element dynamic step fails with
-  a zero pivot), negative corners in axisymmetric analysis (-pi/60 at
-  r = 1 for r = 1..2). Static results are unaffected. The groundflow
-  velocity and the condif absorption of a `tria6` use the same HRZ
-  weight since C85 (2026-10-17): a uniform pressure gradient gives the
-  velocity k dp/dx at every node, corners included, and a uniform
-  temperature decays at the same rate at every node. Tests
-  `tria6_mass_hrz1`, `tria6_mass_hrz_axisym1`,
-  `tria6_groundflow_velocity_hrz1`, `tria6_condif_absorption_hrz1`,
-  `tria6_condif_absorption_hrz_axisym1`. Index:
-  [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
-- **`post_point_dof` inside a `tet10`** (deliberate divergence, project
-  owner 2026-10-09; DIVERGENCES TET10-PPOINT). GNU: interpolates the
-  nodal values with the quadratic `tet10` shape functions (all 10
-  nodes), the consistent finite-element interpolation. Professional
-  02-08-2026: interpolates linearly from the 4 corner nodes (`tet10p`
-  post points differ by up to 2 %). Index:
-  [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
-- **quad4 nodal stress recovery on distorted or axisymmetric elements**
-  (BACKLOG C42) — RESOLVED 2026-10-12 (F4 T6f K21): the 2x2 Gauss quad4
-  (and the 2x2 quad9) now use the Professional linear least squares
-  `1,x,y` in the physical coordinates (on-axis axisymmetric elements:
-  shape-function weighted average); `axisym2` inner sigzz 10759.2155 =
-  Professional. The 3x3 quad9, hex8, hex27, tet10 and prism6 followed on
-  2026-10-13 (F4 T6f C70; before: natural-coordinate fits, different on
-  curved or distorted elements). Still different: the prism6
-  integration points (deliberate, see the next item) and the convected-stress models (BACKLOG C72: since 2026-10-13 the nodal
-  stress is recovered from the integration points as in the
-  Professional; Professional-side residuals remain on `validation_1`).
-  Index:
-  [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
-- **`prism6` integration points** (deliberate divergence, project owner
-  2026-10-13, BACKLOG C75). The Professional integrates a prism6 at the
-  three triangle CORNERS x 2 Gauss levels in zeta (weight 1/12 each; also
-  with `-maximal` and with inertia); the GNU keeps the interior points
-  (2/3,1/6,1/6) x 2 Gauss levels, exact to degree 2 in the triangle. The
-  GNU rule halves the bending error of a prism6 cantilever (40x2x4 mesh:
-  -4.85 % against -9.95 % of the analytic deflection). Results agree when
-  the stress is linear in the element; otherwise prism6 stresses and
-  displacements differ slightly (distorted-prism probe: nodal sigzz 1.6 %
-  of the scale).
-- **`prism6` with `group_integration_points -minimal`**: = Professional
-  since 2026-10-16 (C76, closed by following it): 2 points, the triangle
-  centroid x 2 Gauss levels, weight 1/4 each. An under-integrated rule
-  (1 spurious mode per element, restrained by the mesh in every case
-  tried) that halves the bending error of the 6-point rule (cantilever
-  20x2x2: -7.1 % against -13.1 %). Before, the GNU ignored the record.
-- **`prism15`**: the 21-point rule had two wrong triangle points (one
-  outside the triangle) until 2026-10-16; it is now the Professional
-  degree-5 rule (elastic displacements 3e-11 from the Professional). With
-  `-minimal` the Professional uses 8 points (a 4-point triangle rule with a
-  negative weight) whose element stiffness is indefinite; the GNU keeps 21
-  points (deliberate divergence, owner decision 2026-10-16; BACKLOG C82).
-- **`tet4` with `-maximal`**: 5 points (the Keast rule of the tet10), as
-  manual 6.623 and the Professional, since 2026-10-16 (before: 4 points
-  at the nodes; same stiffness for a linear material).
-- **`tria6` rule**: = manual 6.623 and Professional since 2026-10-16
-  (F4 T6f C66): 7 points (default, `-maximal`), 4 points (`-minimal`),
-  axisymmetric accepted; nodal stresses equal within 3e-10 of the scale.
-  Its lumped mass is the class A row below.
-- **`tria3` `-maximal`, `tet10` `-maximal`** (deliberate divergence from
-  the MANUAL, owner decision 2026-10-16; BACKLOG C83): the manual (6.623)
-  specifies 4 and 10 points but gives neither points nor weights; both
-  versions use 3 (the nodes) and 5 (Keast), so the GNU equals the
-  Professional. The classic 4-point triangle rule has the negative
-  centroid weight rejected for the prism15 (C82); a positive 10-point tet
-  rule exists (Keast) but no version uses it.
-- **Axisymmetric `tria3` `-maximal`** (= Professional since 2026-10-16;
-  BACKLOG C83): 3 points at the nodes; an element with a node on the axis
-  uses 1 point at the centroid (the hoop term of a point at r = 0 is
-  infinite). Before, the GNU used 1 point for every axisymmetric tria3.
-  Default and `-minimal`: 1 point in both versions.
-- **`post_point_dof` of recovered fields (stress/strain)** (deliberate
-  divergence, project owner 2026-11-25; AUDIT section 5 (after the K04 table)). GNU:
-  Interpolates the averaged nodal field (`validation_2` -0.036558).
-  Professional 02-08-2026: Element-local recovered value from `element_dof`
-  (-0.036441). Status: the GNU criterion is kept
-  (continuous field consistent with `node_dof`, difference 0.3 %). Targets on recovered
-  `post_point_dof` inherit the difference. Index:
-  [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
-- **`number_of_integration_points`** (GNU extension / input dialect; AUDIT
-  1.1). GNU: GNU-only record. Professional 02-08-2026: Unknown record; uses
-  its per-operation default. Status: GNU extension; kept. Index:
-  [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
+
+## See also
+
+- [nodal_stress_recovery](nodal_stress_recovery.md)
+- [nodal_strain_recovery](nodal_strain_recovery.md)
+- [group_integration_method_reduced](group_integration_method_reduced.md)
+- [group_element_selective_reduced_integration](group_element_selective_reduced_integration.md)
+- [inertia_apply](inertia_apply.md)
+- [prism15](prism15.md), [prism12](prism12.md), [prism18](prism18.md)
+- [post_point](post_point.md)
+
+## History
+
+- Initial integration rules and the axisymmetric 1-point restriction removed:
+  F4 T4, 2026-10-09 (axisymmetric `quad4` 2 x 2 and `quad9` 3 x 3 Gauss;
+  `tet10` 5-point Keast rule in place of the nodal rule, `tet10_2` sigzz -1).
+- Axisymmetric element touching the symmetry axis integrated with Gauss under
+  `-lobatto`: F4 T6f C71, 2026-10-13 (sfnet `tube1` NaN velocities).
+- `group_integration_method -reduced` and its factor record: F4 T6f C80,
+  2026-10-16; default factor 10 (manual) against 1 in the Professional,
+  project owner 2026-10-16.
+- `tria6` 7-point and 4-point rules, axisymmetric accepted: F4 T6f C66,
+  2026-10-16; its `-minimal` indefiniteness noted by owner decision
+  2026-10-17; its HRZ groundflow and condif weight C85, 2026-10-17.
+- `prism6` `-minimal` 2-point rule: C76, 2026-10-16. `prism15` triangle
+  points corrected and `-minimal` keeping 21 points: C82, 2026-10-16.
+  `tet4` `-maximal` Keast rule: C67, 2026-10-16. Axisymmetric `tria3`
+  `-maximal`: C83, 2026-10-16.
+- `prism6` interior integration points kept: C75, project owner 2026-10-13.
+- `tria6` lumped mass HRZ: TRIA6-HRZ, project owner 2026-10-16.
+  `tet10` lumped mass HRZ: TET10-HRZ, project owner 2026-10-09.
+  `post_point_dof` inside a `tet10`: TET10-PPOINT, project owner 2026-10-09.
+- Nodal recovery in physical coordinates: F4 T6f K21, 2026-10-12 (`quad4`,
+  2 x 2 `quad9`, closing C42) and F4 T6f C70, 2026-10-13 (3 x 3 `quad9`,
+  `hex8`, `hex27`, `tet10`, `prism6`, axisymmetric on-axis `quad9`); the
+  recovery operator cached per element since C70. Lobatto recovery C79,
+  2026-10-13 (sfnet `tube1` node (1.25,0) sigxx -407.64). Bars and `quad16`
+  rules C67, 2026-10-16. Convected stress absolute recovery C72, 2026-10-13.
+- `post_point_dof` of recovered fields keeps the averaged nodal field: PPD,
+  project owner 2026-11-25.
+- `number_of_integration_points` added as a GNU extension: audit 1.1,
+  2026-09-29.

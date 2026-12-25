@@ -1,22 +1,25 @@
 # materi_stress_pressure_history
 
+Running maximum of the absolute pressure, kept as a scalar dof.
+
+**Status:** complete
+
 ## Description
 
-`materi_stress_pressure_history` (manual Professional 4.50) is an
-initialization option that adds a scalar dof to the node_dof records
-containing the **maximum of the absolute value of the pressure over
-time**: every step the stored value is updated to
-`max(previous value, |p_new|)` with `p = -sig_mean` (positive in
-compression). The value is kept while the pressure is below the maximum
-(unloading/reloading) and updated when the current pressure is the new
-maximum.
+`materi_stress_pressure_history` is an initialization keyword. It adds one scalar dof to the node records, holding
+the largest absolute pressure the node has reached during the calculation. At the end of each step the pressure is
+formed from the recovered stress components, `p = -(sigxx + sigyy + sigzz)/3`, so compression is positive, and the
+dof is raised to `|p|` when the current pressure is the new maximum.
 
-Its consumer is
-[`group_materi_elasti_stress_pressure_history_factor`]
-(group_materi_elasti_stress_pressure_history_factor.md) (manual 6.655),
-which multiplies the elastic stiffness by a factor while unloading.
+The dof stays at the peak while the pressure falls: unloading and reloading below the peak do not change it. It is
+the quantity an unloading stiffness switch needs, and its consumer is
+[group_materi_elasti_stress_pressure_history_factor](group_materi_elasti_stress_pressure_history_factor.md), which
+scales the elastic stiffness by a factor while the pressure is below the stored maximum.
 
-## Uso
+`materi_stress` must be initialized together with this record, because the pressure is read from the stress dofs.
+Without it the run stops with `Error: materi_stress should be initialized.`
+
+## Syntax
 
 In the initialization part, together with the mechanical dofs:
 
@@ -28,31 +31,67 @@ materi_stress
 materi_stress_pressure_history
 ```
 
-## Parámetros
+The keyword is a switch: it has no index and no values.
 
-| Record | Meaning |
-|--------|---------|
-| `materi_stress_pressure_history` | Adds the running maximum of `|pressure|` to the node_dof records. |
+## Parameters
 
-## Física
+| Parameter | Meaning |
+|---|---|
+| (none) | Switching record, read in the initialization part. |
 
-The pressure is computed from the resolved stress dofs:
-`p = -(sigxx + sigyy + sigzz)/3` (positive in compression — the same
-convention as the young_power/poisson_power records). The history
-maximum is a true running maximum over time: it never decreases, so the
-stored value marks the peak pressure ever reached at each point, which
-is exactly the quantity the unloading/reloading factor needs.
+The dof label is `sph`.
 
-## Validation
+## Example
 
-- `msph.dat` / `msph_flat.dat`: load/unload oedometer; the `sph` dof
-  reaches `0.3333` (the peak `|p|`) after the loading phase and STAYS
-  at `0.3333` during the unloading phase (target `-sph 0.3333` in both
-  tests).
+```tochnog
+echo -no
+number_of_space_dimensions 1
+materi_velocity
+materi_velocity_integrated
+materi_displacement
+materi_strain_total
+materi_stress
+materi_stress_pressure_history
+end_initia
+node 1  0
+node 2  1
+element 1  -bar2 1 2
+bounda_dof 0  1 -velx
+bounda_time 0  0.
+bounda_dof 1  2 -velx
+bounda_time 1  0. -1. 0.5 -1. 1. 1.
+group_type 0  -materi
+group_materi_elasti_young 0  2.0
+group_materi_memory 0  -total_linear
+control_timestep 0  0.5 1.
+target_item 0 -node_dof 2 -sph
+target_value 0 0.333333 1.e-5
+end_data
+```
 
-## Notas
+The bar is compressed to a strain of -0.5, giving `sigxx = -1`, and unloaded in the second step. The pressure peak
+is `|p| = 1/3 = 0.333333`; the target checks that `sph` still reports that value at the end of the unloaded step.
 
-- Requires `materi_stress` in the initialization part (the pressure is
-  computed from the stress dofs).
-- The dof basename is `sph` (usable in `target_item`/`post_point_dof`
-  and in plotting).
+## Output
+
+The dof is written to the node records under the label `sph`. It can be read with `target_item -node_dof`,
+`post_point_dof` and the usual node output files.
+
+## Notes
+
+- The pressure is taken from the recovered nodal stress, not from the integration points, and is refreshed after
+  the solution of the step.
+- The dof is written only when `materi_stress` is present; the input check already refuses the combination without
+  it.
+- `materi_plasti_hardsoil_history` stores the same kind of pressure maximum for the hardening-soil model, but
+  under its own dof label `hshis` and its own index. The two records are independent.
+
+## Differences with the Professional version
+
+No known differences.
+
+## See also
+
+- [group_materi_elasti_stress_pressure_history_factor](group_materi_elasti_stress_pressure_history_factor.md)
+- [materi_plasti_hardsoil_history](materi_plasti_hardsoil_history.md)
+- `materi_stress`

@@ -1,63 +1,126 @@
 # materi_failure_apply
 
+Global switch that ignores all element failure data of the input file.
+
+**Status:** complete
+
 ## Description
 
-`materi_failure_apply switch` (manual Professional 6.801) is the global
-(no index) form of `control_materi_failure_apply index switch` (6.143).
-With `-no`, any failure data in the input file (`group_materi_failure_*`:
-rupture, crunching, damage, plasti_kappa, void_fraction) is ignored: no
-element is marked as failed and no element is deleted because of a
-failure criterion.
+`materi_failure_apply` turns the element failure criteria off without removing
+their records. With `-no` no new element failure is detected: the failure
+records of the groups (`group_materi_failure_rupture`,
+`group_materi_failure_crunching`, `group_materi_failure_void_fraction` and
+the criteria that read a plastic or damage dof) are not evaluated, no element
+is marked for deletion, and the results are those of the same model without
+the failure records.
 
-## Usage
+The record is the global (no index) form of `control_materi_failure_apply`,
+which applies to the time steps of one `control_timestep` index.
+
+## Syntax
 
 ```
-materi_failure_apply switch
-control_materi_failure_apply index switch
+materi_failure_apply -yes|-no
+control_materi_failure_apply index -yes|-no
 ```
+
+## Parameters
 
 | Parameter | Meaning |
-|-----------|---------|
-| `switch` | `-yes` (default) applies the failure criteria, `-no` ignores them |
-| `index` | (control form) the `control_timestep` index the switch applies to |
-
-## Precedence
-
-The `control_materi_failure_apply` record of the current timestep overrules
-the global `materi_failure_apply`; default `-yes`. Elements that already
-failed in an earlier timestep keep their deletion schedule when a later
-timestep switches failure off (only the detection of new failures is
-disabled).
+|---|---|
+| `-yes` | The failure criteria are evaluated. This is the default also when the record is absent. |
+| `-no` | The failure data of the input file is ignored. |
+| `index` | (`control_materi_failure_apply` only) the `control_timestep` index whose time steps the switch applies to. Required. |
 
 ## Example
 
-```
-group_materi_failure_rupture 0 0.005 0.2
+```tochnog
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_displacement
+materi_strain_total
+materi_stress
+end_initia
+node 1 0 0
+node 2 1 0
+node 3 0 1
+node 4 1 1
+node 5 2 0
+node 6 2 1
+element 1 -quad4 1 2 3 4
+element 2 -quad4 2 5 4 6
+element_group 1 0
+element_group 2 1
+group_type 0 -materi
+group_type 1 -materi
+group_materi_elasti_young 0 1000
+group_materi_elasti_young 1 1000
+group_materi_memory 0 -total_linear
+group_materi_memory 1 -total_linear
+group_materi_failure_rupture 0 2.e-4 0.1
+bounda_dof 0 1 -velx
+bounda_time 0 0.
+bounda_dof 1 3 -velx
+bounda_time 1 0.
+bounda_dof 2 5 -velx
+bounda_time 2 2.e-3
+bounda_dof 3 6 -velx
+bounda_time 3 2.e-3
+bounda_dof 4 1 -vely
+bounda_time 4 0.
+bounda_dof 5 3 -vely
+bounda_time 5 0.
+control_timestep 0 0.1 0.5
 materi_failure_apply -no
+target_item 0 -node_dof 3 -sigxx
+target_value 0 0.5 1.e-6
+end_data
 ```
 
-Self-checking inputs: `validation-suite/test-2026/materi_failure_apply1.dat`
-(global `-no`: `sigxx` 13.4615, identical to the model without the failure
-record; with failure active the GNU gives 8.07692) and
-`materi_failure_apply2.dat` (global `-no` overruled by
-`control_materi_failure_apply 0 -yes`, GNU only).
+Two `-quad4` elements in a row; only group 0, the left element, carries a
+`group_materi_failure_rupture` record with a strain limit of 2e-4. The model
+reaches a strain of 5e-4. With the switch off the element is not deleted and
+`sigxx` is the elastic value `1000 * 5e-4 = 0.5`. Look at the `-sigxx` target;
+the same input without `materi_failure_apply -no` marks element 1 as failed
+and gives 0.3 at node 3.
+
+## Output
+
+None of its own. With the switch off no `element_delete_times` record is
+created and no element is deleted.
+
+## Notes
+
+- Precedence: the `control_materi_failure_apply` record of the current time
+  step overrules the global `materi_failure_apply`; the default is `-yes`.
+  Both records are resolved by `materi_apply_gate_off()` (`general.cc`), used
+  in `failure()` (`failure.cc`).
+- Elements that failed in an earlier time step keep their deletion schedule
+  when a later time step switches the criteria off; only the detection of new
+  failures is disabled.
+- The failure switch does not change the damage evolution: they are two
+  independent switches (`materi_damage_apply` for damage).
+- `control_materi_failure_apply` takes an index. Its unindexed form is an
+  input error; use `materi_failure_apply -no` for the global switch.
+- In the reference build, a one-dimensional `-bar2` model in which a failed
+  element is deleted in the same step (`delete_time` 0) stops with a
+  segmentation fault; with a later `delete_time` the same bar runs to the end.
+  The two-element `-quad4` model of the example deletes element 1 without
+  error.
 
 ## Differences with the Professional version
 
-- The failure switches no longer switch off damage. Up to this change the
-  GNU `control_materi_failure_apply -no` also froze `group_materi_damage_*`;
-  on the Professional 02-08-2026 `materi_failure_apply -no` leaves the
-  damage evolution unchanged, and the GNU now does the same.
-- The Professional 02-08-2026 binary accepts `control_materi_failure_apply`
-  only WITHOUT index (`control_materi_failure_apply 0 -no` is a parse
-  error "I do not know : -no"), although its manual documents an index.
-  The GNU follows the manual (indexed), so an unindexed
-  `control_materi_failure_apply -no` is not accepted by the GNU; use
-  `materi_failure_apply -no` for the global switch. This is a deliberate divergence
-  decided by the project owner on 2026-10-07 (the GNU follows the manual;
-  SEGUIMIENTO Descarte; index
-  [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md)).
-- The Professional 02-08-2026 stops with "Program error detected for data
-  item: element_rhside_delete" as soon as an element fails in the test
-  model, so only the `-no` behaviour (identical to the model without
-  failure data) could be compared.
+- **`control_materi_failure_apply` index; element failure run** (`FAIL-IDX`,
+  class A, deliberate divergence): the GNU follows the manual and reads the
+  indexed record `control_materi_failure_apply index -yes|-no`. The
+  Professional binary accepts the record only without an index (the indexed
+  form stops with `I do not know : -no`) and stops with `Program error
+  detected for data item: element_rhside_delete` as soon as an element fails.
+  Index: [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
+
+## See also
+
+- [group_materi_failure_crunching](group_materi_failure_crunching.md)
+- [group_materi_failure_void_fraction](group_materi_failure_void_fraction.md)
+- [materi_damage_apply](materi_damage_apply.md)

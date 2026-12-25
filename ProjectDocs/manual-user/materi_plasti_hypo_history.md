@@ -1,37 +1,41 @@
 # materi_plasti_hypo_history
 
+Initialization record that adds the eight hypoplasticity history variables to the nodal dof records.
+
+**Status:** complete
+
 ## Description
 
-`materi_plasti_hypo_history` (manual Professional 4.23) is an
-initialization option that declares the **eight hypoplasticity history
-variables** of the Professional, named `hyhis0` .. `hyhis7`. It is the
-per-model name of the generic `materi_history_variables` for the
-hypoplasticity laws, but with a FIXED number of variables (8) and with
-the Professional basenames.
+`materi_plasti_hypo_history` is an initialization record. It adds eight
+scalar history dofs to the `node_dof` records for the hypoplasticity
+models, with the dof names `hyhis0` .. `hyhis7`. No value follows the
+keyword: the number of variables is fixed at eight.
 
-The eight variables (manual Professional 4.23) are:
+The variables and their meaning are:
 
-| Slot | Name   | Meaning                                      |
-|------|--------|----------------------------------------------|
-| 0    | hyhis0 | void ratio e                                 |
-| 1    | hyhis1 | substep size                                 |
-| 2    | hyhis2 | mobilized friction angle                     |
-| 3    | hyhis3 | stiffness measure                            |
-| 4    | hyhis4 | structure s (sensitivity)                    |
-| 5    | hyhis5 | overconsolidation ratio                      |
-| 6    | hyhis6 | density index                                |
-| 7    | hyhis7 | intergranular rho                            |
+| Dof | Meaning |
+|---|---|
+| `hyhis0` | Void ratio e. |
+| `hyhis1` | Size of the accepted substep of the step. |
+| `hyhis2` | Mobilized friction angle, see below. |
+| `hyhis3` | Size of the stiffness tangent, see below. |
+| `hyhis4` | Structure (sensitivity) s of clay models. |
+| `hyhis5` | Overconsolidation ratio. |
+| `hyhis6` | Density index. |
+| `hyhis7` | Intergranular strain ratio rho. |
 
-The variables share the same dof mechanism as the generic history
-variables (`materi_history_variables`): one dof per variable, integrated
-in the element loop. The only differences are the fixed count (8) and
-the `hyhis` basename, so the dofs are addressable in
-`target_item`/`post_point_dof`/`control_reset_dof` with the Professional
-names (`-hyhis0`, `-hyhis4`, ...).
+Slots 0 and 4 are the input state of the clay laws: the void ratio is
+read from `hyhis0` and the structure from `hyhis4`. Slots 1, 2, 3, 5, 6
+and 7 are written by the law for post-processing only and are not read
+back.
 
-## Usage
+The variables use the same dof block as `materi_history_variables`: a second
+history initialization in the same input replaces the dof index of the
+first, so declare only one. The group records
+of the hypoplastic laws accept either this record or
+`materi_history_variables`, and require `materi_stress`.
 
-In the initialization part, together with the mechanical dofs:
+## Syntax
 
 ```
 materi_velocity
@@ -42,68 +46,136 @@ materi_plasti_hypo_history
 end_initia
 ```
 
-The initial void ratio is normally set with a reset:
+The record takes no index and no value.
+
+The initial void ratio is set with a reset, usually together with the
+initial stress:
 
 ```
-control_reset_dof              2  -hyhis0
-control_reset_value_constant   2  0.645
+control_reset_dof             1  -sigxx -sigyy -sigzz
+control_reset_value_constant  1  -200.
+control_reset_dof             2  -hyhis0
+control_reset_value_constant  2  0.6
 ```
 
 ## Parameters
 
-| Record | Meaning |
-|--------|---------|
-| `materi_plasti_hypo_history` | Declares the 8 hypoplasticity history variables `hyhis0`..`hyhis7` (no number follows the keyword). |
+| Parameter | Meaning |
+|---|---|
+| `hyhis0` .. `hyhis7` | The eight scalar history dofs added to the node records. |
+
+## Example
+
+A biaxial test on Karlsruhe sand with the von Wolffersdorff law
+(`group_materi_plasti_hypo_wolffersdorff`), constant lateral stress of
+200 kPa, axial compression at 1 unit per time, in four steps of 0.001:
+
+```tochnog
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_displacement
+materi_stress
+materi_strain_total
+materi_plasti_hypo_history
+end_initia
+node 1  0.00 0.00
+node 2  1.00 0.00
+node 3  0.00 1.00
+node 4  1.00 1.00
+element 1 -quad4 1 2 3 4
+geometry_line 0  0.00 0.00 0.00 1.00 1.e-5
+geometry_line 1  0.00 0.00 1.00 0.00 1.e-5
+geometry_line 2  0.00 1.00 1.00 1.00 1.e-5
+geometry_line 3  1.00 0.00 1.00 1.00 1.e-5
+force_edge_normal_geometry   0  -geometry_line 3
+force_edge_normal            0  -200.
+bounda_dof 0  -geometry_line 0 -velx
+bounda_time    0  0. 0. 1.e10 0.
+bounda_dof 1  -geometry_line 1 -vely
+bounda_time    1  0. 0. 1.e10 0.
+bounda_dof 2  -geometry_line 2 -vely
+bounda_time    2  0. -1. 1.e10 -1.
+group_type           0  -materi
+group_materi_memory  0  -total_linear
+group_materi_plasti_hypo_wolffersdorff 0 30. 5800.e3 0.28 0.84 0.53 1.00 0.13 1.05
+post_point 1 0.05 0.05
+control_reset_dof                        1  -sigxx -sigyy -sigzz
+control_reset_value_constant             1  -200.
+control_reset_dof                        2  -hyhis0
+control_reset_value_constant             2  0.6
+control_timestep 20 0.001 0.004
+target_item 0 -post_point_dof 1 -sigyy
+target_value 0 -367.744 1.e-3
+target_item 1 -post_point_dof 1 -hyhis0
+target_value 1 0.595126 1.e-5
+target_item 2 -post_point_dof 1 -hyhis2
+target_value 2 16.8224 1.e-3
+target_item 3 -post_point_dof 1 -hyhis6
+target_value 3 0.623652 1.e-5
+end_data
+```
+
+After the four steps the void ratio `hyhis0` has fallen from 0.6 to
+0.595126, the axial stress `sigyy` is -367.744, the mobilized friction
+angle `hyhis2` is 16.8224 degrees and the density index `hyhis6` is
+0.623652.
 
 ## Notes
 
-- The kernel mapping (manual Professional 4.23): `hyhis0` is the void
-  ratio `e` and `hyhis4` is the structure/sensitivity `s`. The Masin
-  clay kernel (`masin_umat`) reads exactly these slots. The legacy
-  `materi_history_variables` layout (e at `hisv6`, sensitivity at
-  `hisv7`) is still honoured when the generic keyword is used instead.
-- Requires `materi_stress` in the initialization part (checked by the
-  group self-checks for the hypoplasticity group records).
-- The corpus tests hypo1..hypo13 use this keyword; hypo2 and hypo4 pass
-  rc=0 with the targets of the Professional.
-
-## Post-processing slots of von Wolffersdorff (2026-12-06, K14)
-
-With `group_materi_plasti_hypo_wolffersdorff` the slots hold, as the
-Professional 02-08-2026:
-
-- `hyhis2`: mobilized friction angle (Mohr, degrees) of the midpoint
-  stress of the last substep, (start + end)/2; with
-  `materi_plasti_hypo_substepping -no`, of the start-of-step stress
-  (since 2026-12-13). Exception: when the step starts with a tensile
-  principal stress the Professional leaves a stale value there (for
-  example 89.997 in `other/hypo3` with `-no`); the GNU writes the angle
-  of the start stress (DIVERGENCES HYPO-NO-HYHIS2-TENSION).
-- `hyhis3`: size sqrt(Mijkl Mijkl) of the tangent of the last substep,
-  with the intergranular strain factors.
-- `hyhis6`: density index (ec - e)/(ec - ed) of the end-of-step void
-  ratio and stress (pressure-dependent limit void ratios with
-  p3 = max(-tr T, 0)); 0 when ec and ed coincide (since 2026-12-13;
-  before, 1 - re of the last stiffness evaluation, off by about 1e-3).
-- `hyhis7` (with intergranular strain, also the Niemunis visco law):
-  rho = |delta|/R of the intergranular strain, at most 1.
-
-Before, `hyhis2` was the angle of the end stress, `hyhis3` the relative
-void ratio re, and `hyhis6` and `hyhis7` were 0. None of these slots is
-read back by the law. The `materi_history_variables` layout is unchanged.
+- The dof names `hyhis0` .. `hyhis7` are the names of the Professional
+  program and work in `target_item`, `post_point_dof`, plot filters and
+  control resets.
+- The legacy `materi_history_variables` layout keeps the void ratio in
+  slot 6 and the structure in slot 7; the Masin clay laws read the void
+  ratio from `hyhis0` and the structure from `hyhis4` when this record
+  is used.
+- With `group_materi_plasti_hypo_wolffersdorff` the post-processing
+  slots hold the mobilized friction angle of the midpoint stress of the
+  last substep in `hyhis2`, the size `sqrt(Mijkl Mijkl)` of the tangent
+  of the last substep in `hyhis3`, the density index (ec - e)/(ec - ed)
+  of the end-of-step state in `hyhis6`, and the intergranular ratio
+  `|delta|/R` capped at 1 in `hyhis7` when the intergranular strain is
+  active.
+- With `materi_plasti_hypo_substepping -no` the friction angle is that
+  of the start-of-step stress and `hyhis1` is the whole time step.
+- The Masin laws fill `hyhis2` with the mobilized friction angle of the
+  start stress, `hyhis3` with the size of the tangent, `hyhis5` with the
+  overconsolidation ratio and `hyhis7` with the intergranular ratio when
+  the intergranular strain is active. `hyhis1` is the substep of the
+  scheme: for the basic Masin law without the common substepping it is
+  the time step divided by 32 fixed Runge-Kutta substeps.
 
 ## Differences with the Professional version
 
-- `hyhis1`, the substep, is the substep of each program (former
-  DIVERGENCES HYHIS1-SUBSTEP; since 2026-12-13 both programs use the same
-  substep scheme, so the slot agrees, `hypo10` included). Before that, where the substeps differ, so do `hyhis2` and
-  `hyhis3`, because both are evaluated in the last substep. Example:
-  `hypo10`, one Professional substep, two GNU substeps: `hyhis2` 0.0923
-  against 0.138. Where they are equal (`hypo1`, `hypo2`, `hypo4`), they
-  agree to the state difference: `hyhis3` 0.06 to 0.7 %.
-- `hypo3` (a strain reversal) and `hypo2` at dt 1e-4 have different stress
-  paths in the two programs (time discretisation, DIVERGENCES K14b), so
-  their slots differ (before 2026-12-13; since then the GNU follows the
-  Professional intergranular scheme and `hypo3` is equal). `hypo2` converges in both programs as dt goes to 0:
-  at dt 1e-6 the Professional gives sigxx -0.173614 and `hyhis2` 11.4751,
-  the GNU -0.173649 and 11.4770.
+- In a step that starts with a tensile principal stress and with
+  `materi_plasti_hypo_substepping -no`, the Professional leaves a stale
+  value in `hyhis2` (its stress routine returns early without writing
+  the slot); the GNU writes the angle of the start-of-step stress. See
+  the `HYPO-NO-HYHIS2-TENSION` row of
+  [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
+- No other difference is listed for these slots. Where the hypoplastic
+  time integration differs between the programs, the slots written by
+  the last substep differ with it (see
+  [materi_plasti_hypo_substepping_order](materi_plasti_hypo_substepping_order.md)).
+
+## See also
+
+- [group_materi_plasti_hypo_wolffersdorff](group_materi_plasti_hypo_wolfersdorff.md)
+- [group_materi_plasti_hypo_masin](group_materi_plasti_hypo_masin.md)
+- [materi_plasti_hypo_substepping](materi_plasti_hypo_substepping.md)
+- `materi_strain_intergranular`
+- [materi_history_variable](materi_history_variable.md)
+- [control_reset_dof](control_reset_dof.md)
+
+## History
+
+- 2026-12-06: post-processing slots of von Wolffersdorff aligned with
+  the Professional (audit `K14`): `hyhis2` angle of the midpoint stress
+  of the last substep, `hyhis3` tangent size, `hyhis6` density index,
+  `hyhis7` intergranular ratio.
+- 2026-12-13: with `-no`, `hyhis2` and `hyhis6` follow the Professional
+  (`HYPO-NO-HYHIS` resolved, `HYPO-NO-HYHIS2-TENSION` added).
+- Tests: corpus `hypo1` .. `hypo13`,
+  `test-2026/hypo_masin_history_slots1`, `hypo_niemunis_history_slots1`,
+  `materi_plasti_hypo_substepping1`.

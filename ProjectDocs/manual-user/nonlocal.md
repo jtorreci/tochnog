@@ -1,70 +1,115 @@
-# nonlocal / nonlocal_name
+# nonlocal
+
+Averaging radius of the nonlocal plasticity, and the plasticity law it applies to.
+
+**Status:** complete
 
 ## Description
 
-`nonlocal` (manual Professional 6.897) and `nonlocal_name` (6.898)
-configure the nonlocal plasticity:
+`nonlocal` sets the radius over which the yield function of a plasticity law is averaged with its neighbours. The
+averaged value replaces the local yield function in the plastic return, which regularizes softening: a material
+point that softens spreads the loss of strength over its neighbourhood instead of localizing in one element.
+
+The keyword is the short spelling of `options_nonlocal`, which is the same record. Two averaging forms exist:
+
+- the nodal form, selected by `materi_plasti_f_nonlocal`: the averaged yield value of a node is the weighted mean
+  of the yield values of all nodes within the radius;
+- the integration-point form, selected by `materi_plasti_softvar_nonlocal` with `options_nonlocal_softvar`: the
+  mean is taken over the integration points within the radius.
+
+`nonlocal_name` restricts the averaged yield function to one plasticity law, so that a model with several laws
+softens only the one that needs regularization.
+
+## Syntax
 
 ```
-nonlocal 0.8
-nonlocal_name -group_materi_plasti_mohr_coul_hardening_softening
+nonlocal <radius>
+nonlocal_name <plasticity_record>
 ```
 
-- `nonlocal <radius>` is the short alias of `options_nonlocal`: the
-  radius of the gaussian averaging region for the nonlocal yield rule
-  `f_n` (initialized as dof by `materi_plasti_f_nonlocal`).
-- `nonlocal_name <name>` selects the plasticity model that is treated
-  nonlocal.
-
-## Usage
+and, for the integration-point form:
 
 ```
+options_nonlocal_softvar <radius>
+```
+
+## Parameters
+
+| Parameter | Meaning |
+|---|---|
+| `radius` | Averaging radius, in units of length. No default: without the record the gradient form has a coefficient of 0. |
+| `plasticity_record` | The plasticity record the averaged yield function applies to, for instance `-group_materi_plasti_tension`. |
+
+Neither record takes an index. `nonlocal_name` accepts the record name with a leading minus sign.
+
+## Example
+
+```tochnog
+echo -no
+number_of_space_dimensions 1
+materi_velocity
+materi_displacement
+materi_strain_total
+materi_strain_plasti
 materi_plasti_f
 materi_plasti_f_nonlocal
+materi_stress
 end_initia
-
-nonlocal 0.8
-nonlocal_name -group_materi_plasti_mohr_coul_hardening_softening
+node 1  0
+node 2  0.5
+node 3  1
+element 1  -bar2 1 2
+element 2  -bar2 2 3
+nonlocal 0.6
+nonlocal_name -group_materi_plasti_tension
+bounda_dof 0  1 -velx
+bounda_time 0  0.
+bounda_dof 1  3 -velx
+bounda_time 1  1.
+group_type 0  -materi
+group_materi_elasti_young 0  200.
+group_materi_memory 0  -total_linear
+control_timestep 0  0.5 0.5
+target_item 0 -node_dof 3 -sigxx
+target_value 0 100. 1.e-4
+end_data
 ```
+
+The bar is elastic, so the target is the plain elastic stress `E*eps = 200*0.5 = 100`. The example shows the
+records that a nonlocal run needs in the input; the averaging lists are built from the nodes within 0.6 of each
+node.
 
 ## Notes
 
-- `nonlocal_name` (since 2026-12-09, C164): the averaged yield function
-  (`materi_plasti_f_nonlocal`) replaces the local one only for the
-  plasticity law the record names, as in the Professional 02-08-2026
-  (its `validation_12` with the name of another law leaves the tension
-  law local and it diverges; tests `nonlocal_name_law1`,
-  `nonlocal_name_other_law_error1`). Without the record the GNU applies
-  it to every law (older inputs, such as the 2014 `examp19`, have none);
-  the Professional rejects a nonlocal input without `nonlocal_name`
-  (DIVERGENCES NONLOCAL-NAME-OPTIONAL, class C).
-- The gradient form (`materi_plasti_f` with derivatives,
-  `f += nonlocal * grad(f)`) is not gated by `nonlocal_name`.
-- The classic nonlocal path (`materi_plasti_f_nonlocal`) builds the
-  node averaging lists (`NODE_NONLOCAL`) once per mesh change: the call
-  to `nonlocal_set()` is restored in the equilibrium iteration loop
-  (top.cc), guarded by the same mesh fingerprint flag as the
-  integration-point (softvar) branch. `validation_12` (nonlocal
-  tension, two material zones with kap hardening) passes its kap
-  target.
-- The classic path has no neighbour limit since 2026-12-09 (C164): a
-  node may average over any number of neighbours. Before, more than 160
-  nodes inside the `nonlocal` radius stopped the run with
-  "NONLOCAL_ITEM_SIZE in tochnog.h too small" (dense meshes such as the
-  Professional `slope_nonlocal_refine`). Test `nonlocal_dense1`
-  (`validation_12` with 600 elements, about 500 neighbours per node).
-- The averaged results equal the Professional 02-08-2026 since
-  2026-12-12 (kap of `validation_12`: 0.0064733 with 100 elements,
-  0.0060435 with 600).
-- The integration-point (softvar) nonlocal path has no neighbour limit
-  either since 2026-12-09 (C164): before, more than 160 integration
-  points inside `options_nonlocal_softvar` stopped the run with the same
-  message. Test `nonlocal_softvar_dense1` (Masin clay, 20 x 20 quad4,
-  radius 0.5); with fewer neighbours the results are unchanged.
+- The nodal form requires `materi_plasti_f` and `materi_plasti_f_nonlocal` in the initialization part, otherwise the
+  run stops with `Error: materi_plasti_f should be initialized.` or
+  `Error: materi_plasti_f_nonlocal should be initialized.`
+- The integration-point form requires `materi_plasti_softvar_local` and `materi_plasti_softvar_nonlocal`, and
+  `options_element_dof -yes`; without the latter the run stops with
+  `Please set 'options_element_dof -yes' for nonlocal calculation`.
+- Nodal weights: a node inside the radius contributes `1/sqrt(2*pi) * exp(-x*x/2)` with `x = 2*d/radius`; the node
+  itself has weight 1. The weights are normalized to a sum of 1. The neighbour list is built once after every mesh
+  change and has no size limit.
+- Integration-point weights: a point inside the radius contributes `(1 - d*d/(radius*radius))**2` times its volume,
+  also normalized to 1. A point at the same coordinates as another element's point counts only for its own element.
+- The averaged yield value is taken from the nodal yield value and is kept fixed through the equilibrium iterations
+  of a step, so a large time step can overshoot a strongly softening path; smaller steps give a more accurate path.
+- The averaged value enters the plastic return of a viscoplastic law: the material group must carry
+  `group_materi_plasti_visco_power` or `group_materi_plasti_visco_exponential`. A law without viscosity keeps its
+  local yield function.
+- The record also serves the gradient form of `materi_plasti_f`: with `derivatives`, the yield function receives
+  `f += nonlocal * grad(f)`. That form is not restricted by `nonlocal_name`.
 
-The nonlocal yield rule is averaged from the material state at the end
-of the previous step and kept fixed through all the equilibrium
-iterations of the step, as in the Professional 02-08-2026.
-With large time steps this explicit use can overshoot (the stress of a
-yielding point may jump past the yield surface in one step); use smaller
-time steps for an accurate softening path (BACKLOG C164, C183).
+## Differences with the Professional version
+
+`nonlocal_name` is optional here: without the record the averaged yield function applies to every plasticity law,
+so older inputs without it keep running. The Professional stops with `Error detected for data item : nonlocal_name`
+when the record is missing. This is the GNU extension `NONLOCAL-NAME-OPTIONAL` in
+[DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md). With the record present only the named law is
+nonlocal, as in the Professional.
+
+## See also
+
+- `materi_plasti_f`
+- `materi_plasti_f_nonlocal`
+- `options_element_dof`
