@@ -1,53 +1,54 @@
 # condif_heat_edge_normal
 
+Prescribes a distributed heat flux on selected element edges.
+
+**Status:** complete
+
 ## Description
+Prescribes a distributed heat flux on selected element edges. The flux is integrated into equivalent nodal loads on `condif_temperature` degrees of freedom.
 
-Distributed prescribed heat flux normal to the edge of an element
-(manual Professional 6.72). The distributed heat is translated into
-equivalent nodal heat on the temperature degrees of freedom of the edge
-nodes. Also specify `condif_heat_edge_normal_geometry` to select the
-edge; optionally `condif_heat_edge_normal_time` (or
-`condif_heat_edge_normal_sine`, layout
-`index start_time end_time freq_0 amp_0 ...`, Professional 6.81; see
-[sine_load_layout](sine_load_layout.md)) for a temporal load.
-
-Restriction variants (same index):
-
-- `condif_heat_edge_normal_element` — restrict to the listed elements.
-- `condif_heat_edge_normal_element_group` — restrict to elements of the
-  listed element groups.
-- `condif_heat_edge_normal_element_side` — pairs element/side.
-- `condif_heat_edge_normal_node` — apply only on the sides whose nodes are
-  ALL listed (global node numbers; see `edge_node_restriction.md`).
-- `condif_heat_edge_normal_element_node` — element + local node numbers.
-- `condif_heat_edge_normal_element_node_factor` — per-local-node factors
-  (first value = element number).
-- `condif_heat_edge_normal_factor` — spatial polynomial
-  `a0 + a1*x + a2*x^2 + ...` multiplying the heat.
-
-`condif_temperature` must be an unknown.
-
-Attention (manual): only for linear and quadratic isoparametric
-elements. If used INSIDE a FE mesh the elements on each side get the
-distributed heat with opposite normals, so the total flux normally
-cancels.
-
-## Usage
-
+## Syntax
 ```
 condif_heat_edge_normal <index> <heat>
-condif_heat_edge_normal_geometry <index> -<geometry_entity> <geometry_index>
 ```
+
+## Parameters
+| Parameter | Meaning |
+|---|---|
+| `index` | Nonnegative record index shared with its selection and load-factor records. |
+| `heat` | Double-precision heat flux per unit edge area; positive values add heat in the direction defined by the edge routine. |
 
 ## Example
-
+```tochnog
+echo -no
+number_of_space_dimensions 2
+condif_temperature
+end_initia
+node 1 0 0
+node 2 1 0
+node 3 0 1
+node 4 1 1
+element 1 -quad4 1 2 3 4
+group_type 0 -condif
+group_condif_density 0 1
+group_condif_capacity 0 0
+group_condif_conductivity 0 1
+geometry_line 1 0 0 0 1 1e-5
+geometry_line 2 1 0 1 1 1e-5
+bounda_dof 0 -geometry_line 1 -temp
+bounda_time 0 0 0 1 0
+condif_heat_edge_normal 0 0.1
+condif_heat_edge_normal_geometry 0 -geometry_line 2
+control_timestep 0 1 1
+options_inertia -no
+options_processors 1
+options_stabilization -static
+end_data
 ```
-geometry_line 1  0. 0. 1. 0. 0.
+Inspect the nodal `temp` values and the temperature gradient through the quad4 element.
 
-condif_heat_edge_normal_geometry 0  -geometry_line 1
-condif_heat_edge_normal 0  0.1
-```
+## Notes
+Use the `_geometry`, `_element`, `_element_group`, `_element_side`, `_node`, and `_element_node` companions to select edges. `_node` filters each listed global edge node; it does not require all nodes of an edge to be listed. `_factor`, `_time`, `_sine`, and `_element_node_factor` scale the load. `condif_temperature` is required. The record is registered in `db_records.cc`; `area.cc` `area()` performs the integration.
 
-A column with conductivity 0.1 and T=0 prescribed at the top receives
-q=0.1 through the bottom edge: steady state gives T(bottom) = q*L/k =
-2.0 and a linear profile (test `condif_heat_edge`).
+## Differences with the Professional version
+None known.

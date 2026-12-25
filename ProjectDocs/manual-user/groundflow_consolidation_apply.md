@@ -1,68 +1,65 @@
 # groundflow_consolidation_apply
 
+Controls inclusion of the material-divergence term in the groundflow equation.
+
+**Status:** complete
+
 ## Description
+Controls inclusion of the material-divergence term in the groundflow equation. Enable it for coupled consolidation analyses in which deformation of the solid skeleton changes pore pressure.
 
-Global switch that enables or disables the consolidation term in the
-groundflow equation. Consolidation couples the material divergence (volume
-change of the solid skeleton, from `materi_velocity`) into the pore-pressure
-equation.
-
-- `-yes`: the material divergence part in the groundflow equation is included —
-  the coupling needed for geotechnical consolidation analyses.
-- `-no` (default): the material divergence part is skipped; the flow equation
-  runs without the consolidation coupling, and the pore pressures follow the
-  pure flow equation.
-
-The record is global (`no_index`). Use `control_groundflow_consolidation_apply`
-to switch per timestep, or `group_groundflow_consolidation_apply` per element
-group.
-
-The default is `-no`, matching the Professional (manual 6.556: "Default switch
-is -no"). The GNU legacy default was `-yes`; it was aligned with the
-Professional in the u-p consolidation sprint (2026-09-05, commit `0560dcf`)
-because it made every materi + groundflow model without an explicit switch run
-a spurious consolidation transient (measured on ground14/15/16 of the corpus:
-the Professional binary, without the record, reaches the drained steady state
-inside the 1 s window of the test, while the legacy GNU default still carried a
-large excess pore pressure at t = 1 s).
-
-## Usage
-
+## Syntax
 ```
 groundflow_consolidation_apply <switch>
 ```
 
-`switch` is `-yes` or `-no`. Default is `-no`.
-
 ## Parameters
-
-| Parameter | Meaning                                                      |
-|-----------|--------------------------------------------------------------|
-| `switch`  | `-yes` include consolidation, `-no` skip it. Default `-no`.  |
+| Parameter | Meaning |
+|---|---|
+| `switch` | `-yes` includes the consolidation term. `-no` omits it and is the default. This record has no index. |
 
 ## Example
-
-```
+```tochnog
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_stress
+groundflow_velocity
+groundflow_pressure
+end_initia
+node 1 0 0
+node 2 1 0
+node 3 0 1
+node 4 1 1
+element 1 -quad4 1 2 3 4
+group_type 0 -groundflow -materi
+group_groundflow_capacity 0 1
+group_groundflow_permeability 0 0.1 0.1
+group_materi_elasti_young 0 1
+group_materi_memory 0 -updated_linear
+bounda_dof 0 -ra 1 3 -ra -velx
+bounda_dof 1 -ra 2 4 -ra -velx
+bounda_dof 2 -ra 1 2 3 4 -ra -vely
+bounda_dof 3 -ra 1 2 -ra -pres
+bounda_time 0 0 -1 1 -1
+bounda_time 1 0 1 1 1
+bounda_time 2 0 0 1 0
+bounda_time 3 0 0 1 0
 groundflow_consolidation_apply -yes
+inertia_apply -yes
+mesh -fixed_in_space -fixed_in_space
+control_timestep 0 1 1
+options_processors 1
+end_data
 ```
-
-For a real consolidation analysis (deforming skeleton coupled to the pore
-pressure, e.g. an oedometer or a foundation settlement), set the switch
-explicitly to `-yes`.
+The example performs one coupled consolidation step; inspect `pres` and the mechanical dofs.
 
 ## Notes
+The control-index record overrides this global value, and the group record can suppress the term for a group. In transient consolidation, `inertia_apply -yes` activates the capacity storage term. The record is registered in `db_records.cc`; `groundfl.cc` `groundflow()` applies it.
 
-- The switch only matters when the model combines `materi_velocity` (or the
-  displacement/velocity dofs of the skeleton) with `groundflow_pressure`.
-  Purely hydraulic models are unaffected.
-- In a transient consolidation analysis also set `inertia_apply -yes` when the
-  groundflow capacity storage term `C·ṗ` must be active (the same convention
-  as the Professional; the corpus consolidation examples `large2`/`large3` set
-  both records).
-- `solver_matrix_symmetric -yes` in a coupled consolidation input (as in
-  `large2`): the coupled velocity-pressure matrix is not symmetric. The
-  Professional symmetrizes it and its pore pressure changes (4.5 % on
-  `large2`, drift with no flow when undrained); the GNU solves the
-  as-assembled system, so `-yes` and `-no` give the same result, equal to
-  the Professional with `-no`. Deliberate divergence K24 (2026-10-11), see
-  [solver_matrix_symmetric](solver_matrix_symmetric.md).
+## Differences with the Professional version
+[K24](../DIVERGENCES-PROFESSIONAL.md) records the separate `solver_matrix_symmetric` difference for coupled consolidation matrices.
+
+## See also
+[control_groundflow_consolidation_apply](control_groundflow_consolidation_apply.md)
+
+[group_groundflow_consolidation_apply](group_groundflow_consolidation_apply.md)
