@@ -179,3 +179,17 @@ odd/factory/w11-team-g.md
   0 failures; `check_pro_overlap.py` 10 pages, 0 shared prose; `git diff --check` clean. This is the third
   review slice boundary under the team file's ten-page commit rule. No factory gate was run by the coder.
   STATUS: done
+
+- coder 2026-12-25 20:38 commit 168b66af: slice 4/7 rewrote pages 31-40
+  (`control_print_gid_contact_spring2` through `control_print_gid_other`) with a bounded writer; the parent
+  reviewed every page and reran all checks. `control_print_gid_contact_spring2` is now marked partial because it
+  is stored with no index but has no reader. Removed an unsupported Professional-manual claim from that page;
+  any Professional divergence remains untracked and unasserted pending orchestrator review. The parent also
+  confirmed `GID-DOFCALCUL-NAMED` in `ProjectDocs/DIVERGENCES-PROFESSIONAL.md`. Checks run by the parent:
+  `check_pages.py --strict` 10 pages, 0 errors; `run_examples.py` 10 examples, 0 failures;
+  `check_pro_overlap.py` 10 pages, 0 shared prose; `git diff --check` clean; only the ten allowed pages changed.
+  Read-only assessment: passive risk, structural readback complete, no independent verifier required. This is
+  the fourth review slice boundary under the team file's ten-page commit rule. The missing
+  `control_print_gid.md` user page is outside the allowed surfaces and is reported here for the orchestrator.
+  No factory gate was run by the coder.
+  STATUS: done
