@@ -161,3 +161,12 @@ odd/factory/w11-team-g.md
   boundary under the team file's ten-page commit rule. The missing `control_print_data_versus_data.md` page is
   outside the allowed surfaces and is reported here for the orchestrator. No factory gate was run by the coder.
   STATUS: done
+
+- coder 2026-12-25 20:29 commit 83442bb4: slice 2/7 rewrote pages 11-20 (`control_print_dof_line` through
+  `control_print_dof_point`). Corrected the method description (it changes search/interpolation geometry, not the
+  printed sample coordinates), documented the nonnegative tolerance and `n >= 1` bounds, limited movement to
+  accepted points, and made `control_print_dof_line_node_type` a runnable alias page. Checks run:
+  `check_pages.py --strict` 10 pages, 0 errors; `run_examples.py` 10 examples, 0 failures;
+  `check_pro_overlap.py` 10 pages, 0 shared prose; `git diff --check` clean. This is the second review slice
+  boundary under the team file's ten-page commit rule. No factory gate was run by the coder.
+  STATUS: done
