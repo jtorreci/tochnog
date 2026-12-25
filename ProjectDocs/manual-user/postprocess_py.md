@@ -1,77 +1,82 @@
-# postprocess.py
+# postprocess_py
+
+A command-line tool that inspects and post-processes the SQLite database written by `control_print_tabular`.
+
+**Status:** GNU extension
 
 ## Description
 
-`tools/postprocess.py` is a Python command-line tool for post-processing
-the SQLite database produced by `control_print_tabular`. It lets you
-inspect, summarize, plot and extract profiles from the results without
-opening the CSV manually.
+`tools/postprocess.py` reads the SQLite database that
+[control_print_tabular](control_print_tabular.md) writes next to its CSV
+file, `<base><index>.sqlite`, and prints summaries, statistics and profiles
+of the exported results. It saves the work of opening the tables by hand.
+Only the `user` subcommand writes: it stores a computed variable in the
+`user_data` table of the same database.
 
-Requires Python 3 with `pandas`; `numpy` and `matplotlib` are needed only
-by the `plot`/`line` subcommands.
+The tool needs Python 3 with `pandas`. The `line` subcommand also needs
+`numpy`, and `plot` and `line --plot` need `matplotlib`.
 
-## Subcommands
+## Syntax
 
 ```
-tools/postprocess.py info   <file>.sqlite
-tools/postprocess.py stats  <file>.sqlite [--dof DOF ...] [--csv out.csv]
-tools/postprocess.py plot   <file>.sqlite --dof DOF [--node N ...] [--out png]
-tools/postprocess.py line   <file>.sqlite --dof DOF --x1 --y1 --x2 --y2
-                           [--t TIME] [--tol T] [--csv out.csv] [--plot png]
-tools/postprocess.py user   <file>.sqlite --name VAR --expr "PYTHON-EXPR"
+tools/postprocess.py info  <file>.sqlite
+tools/postprocess.py stats <file>.sqlite [--dof <dof> ...] [--csv <out.csv>]
+tools/postprocess.py plot  <file>.sqlite --dof <dof> [--node <node> ...] [--out <file.png>]
+tools/postprocess.py line  <file>.sqlite --dof <dof> --x1 <x> --y1 <y> --x2 <x> --y2 <y> [--t <time>] [--tol <dist>] [--csv <out.csv>] [--plot <file.png>]
+tools/postprocess.py user  <file>.sqlite --name <variable> --expr <expression>
 ```
 
-### info
+## Parameters
 
-Prints the database summary: metadata, available dofs, time steps and nodes.
-
-### stats
-
-Descriptive statistics (count, mean, std, min, percentiles, max) of the
-selected dofs. By default all dofs are reported. `--dof` may be repeated
-and accepts both primary dofs (e.g. `sigyy_11`) and derived magnitudes
-(e.g. `vmises`, `tresca`, `sig1..sig3`). `--csv` also writes the table.
-
-### plot
-
-Time series of one dof. By default all nodes are plotted; use `--node`
-(repeatable) to restrict. The plot is saved to `--out` (default
-`<dof>.png`).
-
-### line
-
-Profile of one dof along a straight geometry line. The line is defined by
-its two end points `--x1 --y1 --x2 --y2` (only the x,y projection is
-used). Nodes within a perpendicular distance `--tol` (default 0.1) of the
-segment are selected; `s` is the distance along the line. `--t` selects a
-time step (default: the last one). `--csv` saves the profile, `--plot`
-also renders it.
-
-### user
-
-Computes a user variable from a Python expression over the exported dofs
-and stores it in the `user_data` table (long format
-`(node, variable, t, value)`). The expression may use any column name as a
-variable, e.g. `0.5*(velx_0**2+vely_0**2)`. Existing rows for the same
-variable are replaced.
+| Parameter | Meaning |
+| --- | --- |
+| `info` | Print the metadata of the database, the row count of every table, the dof names of `primary_data`, the time range and the node numbers. |
+| `stats` | Print count, mean, standard deviation, minimum, percentiles and maximum of the dof columns. `--dof` may be repeated and defaults to all dof columns. `--csv` also writes the table to a CSV file. |
+| `plot` | Plot one dof against time, one curve per node, into a PNG file. `--dof` is required. `--node` may be repeated and defaults to all nodes. `--out` gives the file; the default is `<dof>.png`. |
+| `line` | Print the dof at the nodes near a straight line, sorted by the distance `s` along the line. `--x1 --y1 --x2 --y2` are the two end points; only x and y are used. `--tol` is the perpendicular distance within which a node is selected (default 0.1). `--t` selects the time, by default the last one. `--csv` writes the profile to a CSV file and `--plot` also renders it to a PNG file. |
+| `user` | Evaluate a Python expression over the dof columns and store the result in the `user_data` table. `--name` is the variable name and `--expr` the expression. Existing rows of the same variable are replaced. |
 
 ## Example
 
-Export the results with tochnog:
-
-```
-control_print_tabular 20 -yes
-control_timestep      20 0.001 0.04
-```
-
-Then, from Python:
+The input file `biax.dat` with `control_print_tabular 20 -yes` writes
+`biax20.sqlite`. A summary of that database:
 
 ```
 tools/postprocess.py info biax20.sqlite
-tools/postprocess.py stats biax20.sqlite --dof sigyy_11 --dof vmises
-tools/postprocess.py plot biax20.sqlite --dof vmises --node 0 --out vmises.png
-tools/postprocess.py line biax20.sqlite --dof sigyy_11 \
-    --x1 0 --y1 0 --x2 1 --y2 0 --t 0.04 --plot sig.png
-tools/postprocess.py user biax20.sqlite --name kin \
-    --expr "0.5*(velx_0**2+vely_0**2)"
 ```
+
+The output lists the metadata, the row count of each table, the dof names
+of `primary_data`, the time range and the node numbers.
+
+## Output
+
+The subcommands print their result to standard output. `stats --csv`,
+`line --csv` and `plot --out` and `line --plot` write files. `user` writes
+one row per node and time step to `user_data`.
+
+## Notes
+
+- The column name of a vector dof is `<dof>_<component>`, for example
+  `velx_0` and `vely_1`. The column name of a tensor dof is `<dof>_<i><j>`,
+  for example `sigyy_11`.
+- The `derived` table adds the stress magnitudes `vmises`, `tresca`, `sig1`,
+  `sig2` and `sig3`; they are available as dof columns wherever a stress
+  tensor dof is present.
+- `line` selects the nodes whose projection lies between the two end points
+  and whose perpendicular distance to the segment is at most `--tol`. It
+  stops with an error when no node is that close. A zero-length line is an
+  error.
+- `user` accepts only existing columns and the names `abs`, `sqrt`, `exp`,
+  `log`, `sin`, `cos`, `tan`, `min`, `max`, `sum`, `mean` and `len` in the
+  expression. An unknown column stops the tool with an error.
+- In `stats`, a `--dof` that is not a column is reported with a warning;
+  when none of the requested dofs is a column, the tool stops with an
+  error.
+
+## Differences with the Professional version
+
+The tool is a GNU addition; the Professional version has no such script.
+
+## See also
+
+- [control_print_tabular](control_print_tabular.md)

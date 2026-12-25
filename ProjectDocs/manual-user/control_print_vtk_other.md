@@ -1,52 +1,104 @@
 # control_print_vtk_other
 
+Controls whether a vtk file also holds the boundary conditions and the mesh
+deformation of the model.
+
+**Status:** complete
+
 ## Description
 
-`control_print_vtk_other` controls whether "other things" (boundary
-conditions, mesh deformation, etc.) are written to the `.vtk` files of
-`control_print_vtk` (same `icontrol` index). `-yes` (default) writes
-them, `-no` does not.
+`control_print_vtk_other` has the index of the `control_print_vtk` record
+whose files it steers, so it can only be given with a `control_print_vtk` at
+the same index (`data_required` in `db_records.cc`); `print_vtk()` in
+`print_vt.cc` reads the switch. With `-yes` (the default) those files also
+hold the fields that describe the state of the model next to the solution:
 
-The Professional manual does not detail the list of "other things". The
-GNU implements a **partial subset** (documented in
-`manual-developer/control_print_vtk_other.md`):
+- `SCALARS boundary_condition`: one value per node, `1.0` when at least one
+  of the primary degrees of freedom of the node is bounded by a
+  `bounda_unknown` condition and `0.0` otherwise. A node that only carries
+  a `bounda_force` load is not bounded, so its value is `0.0`.
+- `VECTORS mesh_deformation`: the nodal displacement of the node. The
+  field is written only when `materi_displacement` is initialised.
 
-1. `boundary_condition` — scalar per node: `1.0` when any primary dof
-   of the node is bounded (`bounda_unknown`), `0.0` otherwise. A node
-   loaded only with `bounda_force` is NOT bounded.
-2. `mesh_deformation` — vector per node with the nodal displacement
-   (the `dis` dofs); written only when `materi_displacement` is
-   initialized.
+With `-no` neither field is written.
 
-What is NOT implemented (Professional `gid_other` list): element groups
-as cell data, beam/truss vectors, safety slip surfaces, etc. — those
-belong to the discarded GiD family.
+The Professional manual does not list the fields that belong to this
+switch. The GNU writes the two fields above and nothing else; the other
+items of the Professional list (the element groups as cell data, the beam
+and truss vectors, the safety slip surfaces) are not written.
 
-## Uso
-
-Place it in the data part, with the same `icontrol` index as the
-`control_print_vtk` record:
+## Syntax
 
 ```
-control_print_vtk            43  -yes
-control_print_vtk_other      43  -no
+control_print_vtk_other <index> <switch>
 ```
 
-## Parámetros
+## Parameters
 
 | Parameter | Meaning |
-|-----------|---------|
-| `43`      | Index of the control record. Must match a `control_print_vtk` index. |
-| switch    | `-yes` (default): boundary_condition and mesh_deformation fields are written. `-no`: they are omitted. |
+|---|---|
+| `<index>` | Index of the `control_print_vtk` record whose files are steered. |
+| `<switch>` | `-yes` (default) writes the `boundary_condition` and `mesh_deformation` fields, `-no` omits them. |
 
 ## Example
 
-```
-control_print_vtk            42  -yes
-control_print_vtk            43  -yes
-control_print_vtk_other      43  -no
+Two vtk files of the same model, one with the extra fields and one without:
+
+```tochnog
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_displacement
+materi_stress
+end_initia
+node 1 0 0
+node 2 1 0
+node 3 0 1
+node 4 1 1
+element 1 -quad4 1 2 3 4
+group_type 0 -materi
+group_materi_elasti_young 0 1
+group_materi_elasti_poisson 0 0
+group_materi_memory 0 -total_linear
+bounda_dof 0 1 -velx
+bounda_dof 1 3 -velx
+bounda_dof 2 1 -vely
+bounda_dof 3 2 -vely
+bounda_time 0 0 0 1 0
+bounda_time 1 0 0 1 0
+bounda_time 2 0 0 1 0
+bounda_time 3 0 0 1 0
+control_timestep 0 1 1
+control_print_vtk 0 -yes
+control_print_vtk_other 0 -no
+end_data
 ```
 
-`vtk_other1_042.vtk` contains `SCALARS boundary_condition` and (with
-`materi_displacement`) `VECTORS mesh_deformation`; `vtk_other1_043.vtk` has
-neither field.
+The file `example1.vtk` of this example holds neither `SCALARS
+boundary_condition` nor `VECTORS mesh_deformation`; with
+`control_print_vtk_other 0 -yes` the same file holds both fields.
+
+## Output
+
+The `boundary_condition` and `mesh_deformation` fields are written in the
+vtk file after the point fields and before the cell data.
+
+## Notes
+
+- The `boundary_condition` values are read from the `node_bounded` record,
+  node `inod + 1` for the node number `inod` of the printed mesh, which is
+  the same node while no node has been deleted.
+- The two fields are independent of each other: a model without
+  `materi_displacement` gets the `boundary_condition` field only.
+
+## Differences with the Professional version
+
+The GNU writes two of the fields that the Professional groups under this
+switch; the remaining items of the Professional list are not written. The
+Professional manual does not describe the list, so no other difference was
+measured.
+
+## See also
+
+- [control_print_vtk](control_print_vtk.md)
+- [print_vtk_calculation](print_vtk_calculation.md)

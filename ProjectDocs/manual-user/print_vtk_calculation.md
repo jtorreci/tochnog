@@ -1,56 +1,116 @@
-# print_vtk_calculation / print_gmsh_calculation / print_tecplot_calculation
+# print_vtk_calculation
+
+Writes an extra vtk file with the final state of the calculation at the end of the run.
+
+**Status:** complete
 
 ## Description
 
-End-of-run output switches (manual Professional 6.999, 6.991, 6.998):
-with `-yes` the vtk, gmsh or tecplot file is written once more at the end
-of the calculation, with the final state; with `-no` nothing is written at
-the end. They do not need any `control_print_*` record.
+`print_vtk_calculation -yes` makes the program write one more vtk file when a
+run ends normally. The write happens in `exit_tn()` (`miscel.cc`), after the
+last time step, so the file holds the final state of the model. The name is
+`<base>.vtk`, where `<base>` is the input file name without `.dat`: the input
+`excavation.dat` gives `excavation.vtk`. An old file of that name is
+overwritten.
 
-- `print_vtk_calculation -yes`: writes `<base>.vtk` (input `excavation.dat`
-  -> `excavation.vtk`), with the same content as a `control_print_vtk`
-  file (the global `print_vtk_*` defaults apply).
-- `print_gmsh_calculation -yes`: appends the final state to `<base>.msh`
-  (the file of `control_print_gmsh -yes`; the mesh is written first when
-  the file is new). When a `control_print_gmsh -yes` already printed the
-  final time, the state is not repeated.
-- `print_tecplot_calculation -yes`: appends one zone with the final state
-  to `<base>.plt` (the file of `control_print_tecplot -yes`), again skipped
-  when the final time is already in the file.
+The switch needs no `control_print_vtk` record. The file is produced by
+`print_vtk()` in `print_vt.cc` with control index -1, so only the global
+records (`print_vtk_coord`, `print_vtk_group`, `print_vtk_node_type`) set its
+content; the per-control records `control_print_vtk_*` do not apply.
 
-Default `-no` for the three switches (see the differences below).
+The default is `-no`: without the record the end of the run writes no vtk
+file.
 
-## Usage
+## Syntax
 
 ```
-print_vtk_calculation      -yes
-print_gmsh_calculation     -yes
-print_tecplot_calculation  -yes
+print_vtk_calculation -yes
+print_vtk_calculation -no
 ```
+
+The record is global and takes no index. The single value is the switch:
+`-yes` writes the file, `-no` (the default) writes nothing.
+
+## Parameters
 
 | Parameter | Meaning |
-|---|---|
-| switch | `-yes`: write the file at the end of the run. `-no` (default): do not. |
+| --- | --- |
+| `-yes` | Write `<base>.vtk` at the end of the run with the final state. |
+| `-no` | Write no file at the end of the run (default). |
 
 ## Example
 
-```
-control_timestep 0 0.1 0.5
+A complete elastic model that asks for the end-of-run vtk file:
+
+```tochnog
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_displacement
+materi_stress
+end_initia
+node 1 0 0
+node 2 1 0
+node 3 0 1
+node 4 1 1
+element 1 -quad4 1 2 3 4
+group_type 0 -materi
+group_materi_elasti_young 0 1
+group_materi_elasti_poisson 0 0
+group_materi_memory 0 -total_linear
+bounda_dof 0 1 -velx
+bounda_dof 1 3 -velx
+bounda_dof 2 1 -vely
+bounda_dof 3 2 -vely
+bounda_time 0 0 0 1 0
+bounda_time 1 0 0 1 0
+bounda_time 2 0 0 1 0
+bounda_time 3 0 0 1 0
+control_timestep 0 1 1
 print_vtk_calculation -yes
+end_data
 ```
 
-writes `<base>.vtk` with the state at t = 0.5. Tests
-`validation-suite/test-2026/print_vtk_calculation1`,
-`print_gmsh_calculation1/2`, `print_tecplot_calculation1/2`,
-`print_calculation_default1`.
+The run writes `example1.vtk` next to the input file: `POINTS 4 double`, one
+quad4 cell, and the point fields of the final state.
+
+## Output
+
+`<base>.vtk`: the file that `print_vtk()` writes for a `control_print_vtk`
+record, at the last computed time; see [control_print_vtk](control_print_vtk.md)
+for the blocks. A `-separate_index` or `-separate_sequential` variant of
+`control_print_vtk` is not involved: the end-of-run file always has the plain
+`<base>.vtk` name.
+
+## Notes
+
+- The file is also written when the input has no `control_print_vtk` record
+  at all; that is the usual way to get a single state at the end of a run.
+- `print_vtk_coord -no` removes the `VECTORS coord` point field from this file
+  too, because the global record is read when the end-of-run file is written.
 
 ## Differences with the Professional version
 
-- Default: the manual gives `-yes` for `print_tecplot_calculation` and
-  `print_vtk_calculation`; the Professional 02-08-2026 writes these files
-  only with `-yes`. Project-owner decision 2026-11-02 ("vamos con pro, y lo
-  dejamos documentado"): the GNU default is `-no`, as the Professional
-  (DIVERGENCES `PRINT-CALC-DEFAULT`, class A; SEGUIMIENTO Descarte).
-- File names `<base>.vtk` / `<base>.plt` = Professional (C99 resolved
-  2026-11-02).
-- The layout of the files follows the GNU writers (BACKLOG C27).
+- **Default switch** (`PRINT-CALC-DEFAULT`): the Professional manual gives
+  `-yes` as the default; the GNU default is `-no`. The Professional binary
+  writes the file only with an explicit `-yes`, so the GNU matches the binary
+  and differs from the manual (class A, project-owner decision). Index:
+  [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
+- The file name `<base>.vtk` and the file layout are those of the GNU vtk
+  writer; the layout differences listed on
+  [control_print_vtk](control_print_vtk.md) apply to this file as well.
+
+## See also
+
+- [control_print_vtk](control_print_vtk.md)
+- [print_vtk_coord](print_vtk_coord.md)
+- [print_vtk_group](print_vtk_group.md)
+- [print_vtk_node_type](print_vtk_node_type.md)
+- [print_gmsh_calculation](print_gmsh_calculation.md)
+- [print_tecplot_calculation](print_tecplot_calculation.md)
+
+## History
+
+The `-no` default follows the Professional binary by project-owner decision;
+earlier the GNU followed the manual and wrote the file by default. The
+`<base>.vtk` file name was aligned with the Professional (`C99`).
