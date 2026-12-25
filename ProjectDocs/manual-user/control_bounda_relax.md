@@ -1,79 +1,110 @@
 # control_bounda_relax
 
+Database switch record for relaxing prescribed boundary conditions; accepted and
+validated, but not read by the calculation.
+
+**Status:** partial: the records are parsed and validated, yet no routine reads the switch value or the geometry record.
+
 ## Description
 
-With `control_bounda_relax` you can require Tochnog to store the nodal
-right-hand-sides — for example the external nodal forces of nodes with
-prescribed velocities. These stored nodal right-hand-sides can later be
-used to relax prescribed boundary conditions: a prescribed velocity is
-removed and substituted by the stored external right-hand-side
-(external force), which is slowly set to zero by multiplication with a
-time function as specified with `bounda_force` in combination with
-`bounda_time`.
-
-With `control_bounda_relax_geometry` (same index) you can select a
-specific geometry for which the storing will be done.
-
-A typical example can be found in the `relax1.dat` file in the test
-distribution.
-
-## Usage
+`control_bounda_relax <index> <-yes|-no>`, with the optional companion
+`control_bounda_relax_geometry`, is accepted in the data part. The only
+routine that looks at the records is `input_check_required()` (`input.cc`):
+a `control_bounda_relax` record may not share its index with a
+`control_timestep` record. In that case the run stops with
 
 ```
-control_bounda_relax <index> [-yes | -no]
-control_bounda_relax_geometry <index> -<geometry_item> <geometry_index>
+Error, CONTROL_BOUNDA_RELAX cannot be combined with CONTROL_TIMESTEP. Use another index.
 ```
+
+Both records are registered in `db_records.cc` with the data class `CONTROL`,
+`control_bounda_relax` with length 1 and `control_bounda_relax_geometry` with
+length 2. No other source file reads either record, so the value of the switch
+and the geometry have no effect on the calculation. A run gives the same
+result with and without the records.
+
+These records are accepted for input compatibility, but they do not relax a
+prescribed boundary condition in this version. The example shows the actual
+load path: the prescribed velocity ends through its `bounda_time` table, and
+the later `bounda_force` value follows its own time table.
+
+## Syntax
+
+```
+control_bounda_relax <index> <-yes|-no>
+control_bounda_relax_geometry <index> <geometry_item> <geometry_index>
+```
+
+Both records are `INTEGER` and are optional. `index` is a control index of its
+own; `control_bounda_relax_geometry` may only be present where a
+`control_bounda_relax` record exists at the same index (`data_required` in
+`db_records.cc`).
 
 ## Parameters
 
 | Parameter | Meaning |
-|-----------|---------|
-| `index` | Control item index (the switch and the geometry record share it). |
-| `-yes` / `-no` | Enable / disable the storing of the nodal right-hand-sides for these timesteps. |
+|---|---|
+| `index` | Control index of the record; must not carry a `control_timestep` record. |
+| `-yes` / `-no` | Switch value. Neither value changes the calculation; the value is not read. |
+| `geometry_item`, `geometry_index` | Geometry entity and index of `control_bounda_relax_geometry`. Not read; any geometry entity is accepted. |
 
 ## Example
 
-`relax1.dat`: node 2 of a bar is moved to the right between time 0 and
-1 (prescribed velocity); at time 1 the prescription is removed, the
-external nodal force is imposed and relaxed to 0 between time 1 and
-time 2 — at time 1.5 the displacement of node 2 is 0.5:
+A bar with node 2 moved to x = 1 between t = 0 and t = 1 by a prescribed
+velocity. From t = 1 the prescription is replaced by an external force that
+falls from 1 to 0 between t = 1 and t = 2, with the two relax records present:
 
+```tochnog
+echo -no
+number_of_space_dimensions 1
+materi_velocity
+materi_displacement
+materi_strain_total
+materi_stress
+end_initia
+node 1 0.
+node 2 1.
+element 1 -bar2 1 2
+group_type 0 -materi
+group_materi_elasti_young 0 1.
+group_materi_elasti_poisson 0 0.
+group_materi_memory 0 -total_linear
+geometry_point 10 1. 1.e-3
+bounda_dof 0 1 -velx
+bounda_time 0 0. 0. 100. 0.
+bounda_dof 1 2 -velx
+bounda_time 1 0. 1. 1. 1.
+bounda_force 2 2 -velx
+bounda_time 2 1.00001 1. 2. 0.
+control_timestep 10 0.1 1.0
+control_bounda_relax 20 -yes
+control_bounda_relax_geometry 20 -geometry_point 10
+control_timestep 30 0.1 0.5
+target_item 1 -node_dof 2 -disx
+target_value 1 5.000050000500e-01 1.e-8
+end_data
 ```
-bounda_dof   0  1 -velx
-bounda_time  0  0. 0. 100. 0.
-bounda_dof   1  2 -velx
-bounda_time  1  0. 1. 1. 1.
-bounda_force 2  2 -velx
-bounda_time  2  1.00001 1. 2. 0.
 
-control_timestep      10  0.1 1.0
-control_bounda_relax  20  -yes
-control_bounda_relax_geometry 20  -geometry_point 10
-control_timestep      30  0.1 0.5
-```
+The target reports `disx` 0.5 at node 2 at t = 1.5, the same value the model
+gives without the two relax records: the force follows the `bounda_force` and
+`bounda_time` tables alone.
+
+## Notes
+
+- The index check runs for every record, also when the record is only present
+  to be compatible with an input written elsewhere.
+- `control_bounda_relax` and `control_bounda_relax_geometry` form a family of
+  their own: they carry an index that does not hold a `control_timestep`
+  record.
+- Removing a prescribed velocity is done by its `bounda_time` table, for
+  example a table that ends at the time at which the force takes over.
 
 ## Differences with the Professional version
 
-- Both versions give the same results with and without the relax
-  records (Professional 02-08-2026, measured 2026-11-26): the relaxed
-  force is the `bounda_force` + `bounda_time` value alone. With E = 2 in
-  the example above the reaction at time 1 is 2, yet `disx` at time 1.5
-  is 0.25 in both, so the stored right-hand-side described above is not
-  used (tests `control_bounda_relax_example1`, `_stiff1`). A
-  `bounda_force` without `bounda_time` gives 0 in both.
-- `control_bounda_relax` on an index that also holds a
-  `control_timestep` stops in both versions: "Error, CONTROL_BOUNDA_RELAX
-  cannot be combined with CONTROL_TIMESTEP. Use another index." (test
-  `control_bounda_relax_index_error1`).
-- `relax1` runs rc=0. `relax2` stays RUNFAIL for a reason ORTHOGONAL to
-  this family: its model is velocity-only (no `materi_displacement`,
-  no `group_materi_memory`), and this GNU version convects the
-  reference mesh with the material by default in velocity-only analyses
-  (`options_mesh` defaults to `-follow_material`, a legacy GNU record
-  the Professional does not even accept), producing large-strain
-  (logarithmic) kinematics: the measured reaction is 0.768 at time 3
-  instead of 1.0 (the response follows sigma = E*ln(1+u); with an
-  explicit `options_mesh -fixed_in_space` the GNU reproduces the
-  Professional exactly: 1.0/0.0/1.0 at times 1/2/3). Aligning the
-  velocity-only default with the Professional needs a corpus-wide A/B
-  and is PENDING.
+None known.
+
+## See also
+
+- [control_timestep](control_timestep.md)
+- [bounda_dof](bounda_dof.md)
+- [bounda_time_on_off](bounda_time_on_off.md)
