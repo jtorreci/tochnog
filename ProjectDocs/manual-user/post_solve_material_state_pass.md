@@ -1,56 +1,48 @@
 # post_solve_material_state_pass
 
-Status: **IMPLEMENTED 2026-10-10** (F4 T5, BACKLOG C35, audit K02). No
-keyword: it is part of the iteration scheme and always on, except for the
-solver options listed under "Where the pass is not applied".
+The extra material evaluation that the solver performs on the solved velocity after the last equilibrium iteration of every time step.
 
-## What it does
+**Status:** complete
 
-Within a time step Tochnog repeats equilibrium iterations: evaluate the
-material on the current velocity, assemble, solve for a new velocity. The
-material evaluation of an iteration uses the velocity from BEFORE that
-iteration's solve. Until 2026-10-10 the state written at the end of the
-step was therefore one iteration behind the solved velocity. This applied to
-the integration-point stress, strain, plastic strain and hardening, the
-nodal strain/plastic strain/kappa dofs and the next step's history. With
-few iterations the reported state could be visibly wrong. For example, a
-rigid translation gave strain -0.01, and a one-iteration plastic bar did not
-yield.
+## Description
 
-After the last equilibrium iteration of every step, the material is now
-evaluated once more on the final (solved) velocity. That state is the
-output of the step and the history of the next one. This is what the
-Professional does. The extra pass does not solve and does not build a
-system matrix, so it costs about one extra element loop per step.
+Within a time step the program repeats equilibrium iterations: it evaluates
+the material on the current velocity, assembles the system and solves for a
+new velocity. The material evaluation of an iteration therefore uses the
+velocity of the previous iteration. Without a further evaluation, the state
+stored at the end of the step would lag one iteration behind the solved
+velocity. That applies to the integration-point stress, strain, plastic
+strain and hardening, to the nodal strain, plastic strain and kappa dofs,
+and to the history that the next step starts from. With only a few
+iterations the reported state could be visibly wrong.
 
-## Why it is useful
+After the last equilibrium iteration of every step the solver evaluates the
+material once more on the final solved velocity. That state is the output of
+the step and the history of the next step. The pass does not solve and
+stores no system matrix, so it costs about one extra element loop per step.
 
-- Results with a small number of equilibrium iterations
-  (`control_timestep_iterations 1`, explicit-like runs) now report the
-  state of the solved velocity, as in the Professional.
-- The reported velocity of free nodes and the strain/stress of the same step
-  are now consistent.
+The pass has no keyword and is always on. It is most visible with one
+iteration per step, for example `control_timestep_iterations <index> 1`, or
+with an explicit-like run that stops after the minimum number of iterations.
 
-## Input
+## Syntax
 
-None. The pass is automatic.
+None; the pass has no record. It applies to an input that solves principal
+unknowns, and it is switched off only by the settings listed under Notes.
 
-## Where the pass is not applied
+## Parameters
 
-The pass runs for every physics (material, inertia, slide, contact). It
-is not applied with the `-diagonal` solver, `options_elementloop -no` and
-the nonlocal softening variable: those keep the previous scheme (only the
-nodal stress is re-synchronised, see `nodal_stress_post_solve_sync`).
-
-Slide and contact models take the pass since 2026-10-11 (F4 T6e, BACKLOG
-C53): the slide and contact forces are re-applied on the final iterate
-too. Pro `slide4` now equals the Professional (node 1 `node_slide_force`
--2.112919e-3 / -1.219892e-3); see `test-2026/slide_friction_cohesion1`
-and `contact_block_pass1`.
+| Parameter | Meaning |
+| --- | --- |
+| (none) | The pass has no parameter; it is automatic. |
 
 ## Example
 
-```
+A one-dimensional bar with a fixed left end and a prescribed velocity of 1
+at the right end, with one equilibrium iteration per step:
+
+```tochnog
+echo -no
 number_of_space_dimensions 1
 materi_velocity
 materi_velocity_integrated
@@ -70,26 +62,49 @@ group_type 0 -materi
 group_materi_elasti_young 0 1.
 control_timestep 0 0.01 0.06
 control_timestep_iterations 0 1
+target_item 0 -node_dof 2 -velx
+target_value 0 0.5 1.e-10
+target_item 1 -node_dof 2 -eptxx
+target_value 1 0.03 1.e-10
+target_item 2 -node_dof 2 -sigxx
+target_value 2 0.03 1.e-10
 end_data
 ```
 
-Node 2 now has `velx` 0.5 in every step and `eptxx = sigxx = 0.03` at the
-end, the same as the Professional 02-08-2026. Before, node 2 velx went
-0.5, 1, 1, 0.5, 0, 0. See `test-2026/post_solve_state_stretch1`,
-`post_solve_state_plastic1` and `post_solve_state_rigid1`.
+The middle node carries `velx` 0.5 in every step and the bar ends with the
+total strain `eptxx` 0.03 and the stress `sigxx` 0.03, which is the
+analytic value for a bar of length 2 stretched by a velocity of 1 over 6
+steps of 0.01 with a modulus of 1.
+
+## Notes
+
+- The pass is not applied with the `-diagonal` solver, with
+  `options_elementloop -no`, and with the nonlocal softening variable
+  (`options_nonlocal_softvar`). Those keep the scheme in which only the
+  nodal stress is refreshed after the solve.
+- For every physics, including inertia, slide and contact, the force terms
+  of an equilibrium iteration are applied on the final iterate too. The
+  reported `node_rhside` of the step is therefore the full residual of the
+  final iterate.
+- `post_node_rhside_fixed`, `post_node_rhside_free` and
+  `post_node_rhside_ratio` of the step are also those of the final iterate,
+  see [post_node_rhside_ratio_method](post_node_rhside_ratio_method.md).
+- The nodal dofs and the next step start from the state of the pass, so a
+  first step with a small load or a small velocity increment is reported at
+  its final value.
 
 ## Differences with the Professional version
 
-- Inertia models (`materi_acceleration`, `inertia_apply -yes`) take the
-  pass since F4 T6d (2026-10-11, BACKLOG C52).
-- Slide and contact models take the pass since F4 T6e (2026-10-11,
-  BACKLOG C53); the former temporary divergence `POSTPASS-GATE` is
-  closed.
-- Since F4 T6f (2026-10-17, BACKLOG C62) the reported `node_rhside`
-  after the pass is the full residual of the final iterate, as in the
-  Professional: it includes the `bounda_force` loads, `node_force`,
-  `force_point`, the nodal `node_mass` / `node_damping` /
-  `node_stiffness` terms and their gravity share (before, a loaded free
-  node reported minus its internal force instead of about 0).
-- `post_node_rhside_fixed` of Pro `slide4` equals the Professional since
-  C110 (2026-11-05; BACKLOG C63 resolved).
+No known differences.
+
+## See also
+
+- [post_node_rhside_ratio_method](post_node_rhside_ratio_method.md)
+- [control_timestep](control_timestep.md)
+
+## History
+
+The pass was added on 2026-10-10 (F4 T5, BACKLOG C35). Inertia followed with
+F4 T6d, slide and contact with F4 T6e, and the full residual of the final
+iterate for `node_rhside` with F4 T6f. On the example above the middle node
+reported `velx` 0.5, 1, 1, 0.5, 0, 0 over the six steps before the pass.
