@@ -147,3 +147,5 @@ odd/factory/w11-team-e.md
 
 - coder 2026-12-25 19:46 commit 5751cc09: progress, slice 1 (pages 1-10) rewritten and committed; `check_pages.py --strict`: 0 errors; `run_examples.py`: 10 run, 0 failed; `check_pro_overlap.py`: 0 shared runs. Corrected the heat-edge `_node` semantics to per-node filtering and documented `control_groundflow_seepage_apply` as parsed but not consumed. The remaining 55 pages are pending.
   STATUS: done
+- coder 2026-12-25 19:50 commit 7a0c5774: progress, slice 2 (pages 11-20) rewritten and committed; `check_pages.py --strict`: 0 errors; `run_examples.py`: 10 run, 0 failed after correcting two invalid `post_calcul` combinations and removing permeability from the no-pressure-unknown static example; `check_pro_overlap.py`: 0 shared runs. Documented the pressure-dependent behavior of static levels and the unfilled `groundflow_pressure_gradient` dofs. The remaining 45 pages are pending.
+  STATUS: done
