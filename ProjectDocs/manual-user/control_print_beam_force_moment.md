@@ -1,111 +1,70 @@
 # control_print_beam_force_moment
 
+`control_print_beam_force_moment` writes local force and moment components for beam-family elements intersected by a cut segment.
+
+**Status:** complete
+
 ## Description
+Use this record to inspect internal resultants on a section through `-beam`, `-truss`, or `-trussbeam` elements. The cut endpoints are supplied by `control_print_beam_force_moment_coordinates`. Elements are ordered by their intersection distance from the cut start.
 
-`control_print_beam_force_moment` prints the forces and moments of the
-beam / truss / truss-beam elements crossed by a cut segment (manual
-Professional 6.262). The cut goes from `(xstart, ystart, zstart)` to
-`(xend, yend, zend)` as given by
-[`control_print_beam_force_moment_coordinates`](control_print_beam_force_moment_coordinates.md)
-(in 2D only `x` and `y` are needed). The forces and moments are written
-to the file `beam_force_moment.<index>`.
-
-If the element contains a truss (either a truss element or a truss-beam
-element), the truss force is used for the axial force.
-
-The switch must be `-separate_index` (file `beam_force_moment.<index>`)
-or `-separate_sequential` (file `beam_force_moment.<seq>`, one file per
-print call).
-
-## Input syntax
-
+## Syntax
 ```
-control_print_beam_force_moment <index> <-separate_index | -separate_sequential>
-control_print_beam_force_moment_coordinates <index> xstart ystart [zstart] xend yend [zend]
-control_print_beam_force_moment_switch <index> -yes | -no
+control_print_beam_force_moment <control_index> <-separate_index|-separate_sequential>
+control_print_beam_force_moment_coordinates <control_index> <start_coordinates> <end_coordinates>
 ```
 
 ## Parameters
-
 | Parameter | Meaning |
-|-----------|---------|
-| `index`   | Index of the control record. Must match an active `control_timestep`. |
-| `switch`  | `-separate_index`: file named with the index. `-separate_sequential`: file named with a running sequential number. |
-| coordinates | The cut segment: `xstart ystart zstart xend yend zend` (3D) or `xstart ystart xend yend` (2D). A zero-length cut is an error. |
-
-## Output
-
-One line per crossed element, in the order the cut traverses them (the
-lines are sorted by ascending distance from the cut start point):
-
-```
-distance force_x_first_node force_y_first_node force_z_first_node
-moment_x_first_node moment_y_first_node moment_z_first_node
-force_x_second_node force_y_second_node force_z_second_node
-moment_x_second_node moment_y_second_node moment_z_second_node
-```
-
-The components are given in the LOCAL beam axes: local x is the element
-direction (from the first to the second node of the element record),
-local y is the in-plane perpendicular of the 2D beam, local z is out of
-the beam plane. Because the beam element is a 2D element, the
-out-of-plane components (`force_z`, `moment_x`, `moment_y`) are
-identically zero.
-
-An element is printed when the minimum distance between its axis and
-the cut segment is smaller than `1.e-6 * max(1, cut_length)`.
-
-If no element crosses the cut, **no file is written**. The file is
-appended at every print call (one line per element per call).
-
-## Truss elements
-
-- `-truss`: only the axial columns are non-zero: `+N` at the first
-  node and `-N` at the second node, where `N` is `ELEMENT_TRUSS_FORCE`
-  (positive = tension).
-- `-trussbeam`: the axial columns come from the truss force (same
-  `+N` / `-N` pattern); the transverse forces and the moments come from
-  the beam element.
-- `-beam`: no truss; the axial columns are zero (the pure 2D beam has
-  no axial stiffness).
+|---|---|
+| `control_index` | Integer control index shared with the coordinates record. |
+| `-separate_index` | Append to `beam_force_moment.<control_index>`. |
+| `-separate_sequential` | Append to `beam_force_moment.<sequence>`, using a run-local counter. |
 
 ## Example
+The vertical cut crosses the beam near its fixed end. Inspect `beam_force_moment.5`.
+```tochnog
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_velocity_integrated
+beam_rotation
+end_initia
 
-A 2D cantilever beam (1 long, E = I = 1, tip load F = 1e-2) with a cut
-crossing the beam at the fixed end:
-
+bounda_force  1  2 -vely
+bounda_time  0  0 0 100 0
+bounda_time  1  0 0.01 100 0.01
+bounda_time  2  0 0 100 0
+bounda_unknown  0  1 -velx -vely -rotz
+bounda_unknown  2  2 -velx
+control_print_beam_force_moment  5  -separate_index
+control_print_beam_force_moment_coordinates  5  0.25 -0.5 0.25 0.5
+control_timestep  5  0.1 0.1
+element  1  -beam 1 2
+group_beam_young  0  1
+group_beam_inertia  0  1
+group_type  0  -beam
+node  1  0 0
+node  2  1 0
+options_convection   -no
+options_mesh   -fixed_in_space -fixed_in_space
+options_processors   1
+options_stabilization   -static
+node_dof  1  0 0 0 0 0
+node_dof  2  0 0 0 0 0
+end_data
 ```
-control_print_beam_force_moment 5 -separate_index
-control_print_beam_force_moment_coordinates 5 0 -0.5 0 0.5
-control_timestep 5 1.e-1 1.e-1
-```
 
-Produces `beam_force_moment.5`:
+## Output
+Each selected element contributes one line: distance, six force/moment components at the first node, then six at the second node. Components use the local element axes. No file is created when no element intersects the cut. Repeated prints append to the file.
 
-```
-0.5 0 -0.00999993055578 0 0 0 -0.00999997222228 0 0.00999993055578 0 0 0 0
-```
+## Notes
+The coordinates record is mandatory and contains exactly `2*ndim` real values. A zero-length cut is an error. The selection tolerance is `1.e-6 * max(1, cut_length)`. Components smaller than `1.e-6 * (1 + max_abs_component)` are printed as zero.
 
-The first column is the distance from the cut start (0.5). The values
-are the element internal nodal forces (ELEMENT_BEAM_MOMENT): transverse
-force -F at the fixed node, +F at the tip, bending moment -F*L at the
-fixed node, 0 at the tip, axial 0.
+Record metadata is defined in `db_records.cc` `db_records_initialize()`. Output is implemented in `print_beam_force_moment.cc` `print_beam_force_moment()`.
 
 ## Differences with the Professional version
+The selection tolerance, zero suppression, append behavior, and beam-plane conventions are GNU decisions tracked as [PRINT-DECISIONS](../DIVERGENCES-PROFESSIONAL.md).
 
-- The printed components follow the sign convention of the element
-  internal force vector (`ELEMENT_BEAM_MOMENT`), verified empirically.
-  Use [`control_print_beam_force_moment_switch`](control_print_beam_force_moment_switch.md)
-  with `-yes` to invert all signs.
-- Selection criterion (documented decision): minimum 3D distance
-  between the element axis segment and the cut segment smaller than
-  `1.e-6 * max(1, cut_length)`.
-- If no element crosses the cut, no file is written (documented
-  decision).
-- The file is appended at every print call (the manual does not state
-  the open mode).
-- Values smaller than `1.e-6 * (1 + max|component|)` are snapped to
-  zero to remove solver residual noise (documented decision).
-- In 3D (since F5 T2 V4d) every beam has local beam axes: the 12
-  components come from `element_beam_force_moment` (see
-  [group_beam_direction_z](group_beam_direction_z.md)).
+## See also
+[control_print_beam_force_moment_coordinates](control_print_beam_force_moment_coordinates.md)
+[control_print_beam_force_moment_switch](control_print_beam_force_moment_switch.md)

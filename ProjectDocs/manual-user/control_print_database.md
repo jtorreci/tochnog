@@ -1,65 +1,56 @@
 # control_print_database
 
+`control_print_database` writes the model database during a control step.
+
+**Status:** complete
+
 ## Description
+Use it for restart data or for a complete snapshot of the current state. The switch selects the file name and whether earlier control records are removed for a restart snapshot.
 
-`control_print_database index switch` (Professional manual 6.265) prints
-the complete database, the full status of the calculation, while the
-control index `index` runs. Useful to inspect a calculation at chosen
-moments, or to restart it from a printed state.
-
-## Usage
-
+## Syntax
 ```
-control_print_database 6  -separate_index
+control_print_database <control_index> <-yes|-no|-separate_index|-separate_sequential|-restart>
 ```
 
 ## Parameters
-
-| Switch | File |
-|--------|------|
-| `-separate_index` | `<input file name>_<index>.dbs` (`_6.dbs` above). The file is written at every time step of the index, so it holds the state at the end of the index. |
-| `-separate_sequential` | `<input file name>_0000.dbs`, `_0001.dbs`, ...: one file per print, numbered with a counter of 4 digits shared by every index. |
-| `-yes` | `<input file name><index>.dbs` (GNU extension, see below). |
-| `-restart` | the restart file (`print_restart`; GNU extension, see below). |
-| `-no` | nothing. |
-
-Any other word stops the calculation with `Error detected for data item :
-control_print_database` (test `control_print_database_value_error1`).
-
-The complete database is also printed at the end of the calculation in
-`<input file name>.dbs`. `control_print_database_method` selects the
-contents (`-all`, `-size_tot`, `-size_tot_large`).
+| Parameter | Meaning |
+|---|---|
+| `control_index` | Integer control index at which the snapshot is written. |
+| `-yes` | Write `<base><control_index>.dbs`. |
+| `-no` | Do not write a snapshot. |
+| `-separate_index` | Write `<base>_<control_index>.dbs`, replacing it on each print at that index. |
+| `-separate_sequential` | Write `<base>_<sequence, four digits>.dbs`. |
+| `-restart` | Remove control records up to the current index and write `<base><control_index>.dbs`. |
 
 ## Example
-
-```
+Two snapshots are written, one for each control index. Inspect `example1_0.dbs` and `example1_12.dbs` after running the example as `example1.dat`.
+```tochnog
+echo -no
+number_of_space_dimensions 1
+materi_velocity
+materi_displacement
+materi_stress
+end_initia
+node 1  0
+node 2  1
+element 1  -bar2 1 2
+group_type 0  -materi
+group_materi_elasti_young 0  1.
+bounda_dof 10  1 -velx
+bounda_dof 20  2 -velx
+bounda_time 20  1.
 control_timestep 0  0.5 1.
 control_timestep 12  0.5 1.
-control_print_database 0  -separate_sequential
-control_print_database 12  -separate_sequential
+control_print_database 0  -separate_index
+control_print_database 12  -separate_index
+end_data
 ```
 
-writes `<base>_0000.dbs` .. `<base>_0003.dbs` at the times 0.5, 1, 1.5
-and 2 (test `control_print_database_separate_sequential1`; the
-`-separate_index` variant is `control_print_database_separate_index1`,
-which writes `<base>_0.dbs` and `<base>_12.dbs`).
+## Output
+The snapshot contains initialization records, external records, and post-calculation labels. The normal end-of-run database `<base>.dbs` is controlled separately by `print_database_calculation`.
 
-## History
-
-- C146 (2026-12-03): `-separate_index` and `-separate_sequential` write
-  the files of the Professional 02-08-2026. Before, they wrote the
-  database to `tn.tmp` without an error.
-- C167 (2026-12-08): `-no` prints nothing and the other words are an
-  input error, as in the Professional 02-08-2026. Before, `-no`, `-node`,
-  ... wrote the database to `tn.tmp` and `-everything` wrote
-  `<base><index>.dbs`. Tests `control_print_database_no1`,
-  `control_print_database_value_error1`.
+## Notes
+Record metadata is defined in `db_records.cc` `db_records_initialize()`. Dispatch occurs in `top.cc`; database and restart output are implemented in `print_db.cc` `print_database()` and `print_rs.cc` `print_restart()`.
 
 ## Differences with the Professional version
-
-- `-yes` writes `<input file name><index>.dbs` (no underscore); the
-  Professional 02-08-2026 stops with `Error detected for data item :
-  control_print_database` (class C row PRINT-DATABASE-YES).
-- `-restart` writes the restart file; the Professional 02-08-2026 does not
-  know the word (`I do not know : -restart`, class C row
-  PRINT-DATABASE-RESTART).
+`-yes` is a GNU extension tracked as [PRINT-DATABASE-YES](../DIVERGENCES-PROFESSIONAL.md). `-restart` is a GNU extension tracked as [PRINT-DATABASE-RESTART](../DIVERGENCES-PROFESSIONAL.md).

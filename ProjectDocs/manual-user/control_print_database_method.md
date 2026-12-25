@@ -1,68 +1,78 @@
 # control_print_database_method
 
+`control_print_database_method` writes either a full database snapshot or database storage-size information.
+
+**Status:** complete
+
 ## Description
+Choose `-all` for a database file including external records. Choose a size method for a text report of record storage and the system-matrix size. Without this record, none of these outputs is produced by this route.
 
-`control_print_database_method` selects how the database is printed when
-a database dump is written (method of the database print). It is useful
-to inspect a calculation: `-all` prints every base record, `-size_tot`
-reports the memory size of every base record (plus the size of the
-system matrix), and `-size_tot_large` reports only the records larger
-than 1 Mb (plus the size of the system matrix).
-
-If the record is not specified, the method defaults to `-all`.
-
-## Uso
-
-Place it in the data part with the same `icontrol` index as the
-`control_timestep` record:
-
+## Syntax
 ```
-control_print_database_method 20 -size_tot
+control_print_database_method <control_index> <-all|-sizetot|-size_tot_large>
 ```
 
-## Parámetros
-
+## Parameters
 | Parameter | Meaning |
-|-----------|---------|
-| `20`      | Index of the control record. |
-| method    | `-all` (default): print all database base records. `-size_tot`: print the size of all database base records. `-size_tot_large`: print the size of the database base records larger than 1 Mb. |
-
-With `-size_tot` and `-size_tot_large` the size of the system matrix
-(number of equations of the last solve) is also printed.
-
-## Output
-
-For `-all` the file `<inputfile><index>.dbs` contains all base records
-(the complete status of the calculation). For `-size_tot` /
-`-size_tot_large` the same file contains one `Size of <record> is
-<bytes>` line per record (only records > 1 Mb for `-size_tot_large`),
-a `Size of the system matrix is <n>` line and a `Total size is <n>`
-footer.
-
-With `-all` the GNU version also prints internal records such as
-`node_node` (the neighbours of each node; a node that is not a direct
-neighbour has a minus sign). A negative value that is not the code of a
-data item name is printed as a number, for example `-100003` (C218,
-2026-12-21: before, large node numbers printed garbage or stopped the
-run). A small negative node number can still be printed as the data
-item name with that code, for example node 3 as `-plus`. The
-Professional does not print `node_node`.
+|---|---|
+| `control_index` | Integer control index used in the output name `<base><control_index>.dbs`. |
+| `-all` | Write the database, including external records. |
+| `-sizetot` | Write the size of every record and the system matrix. `-size_tot` is accepted as an alias. |
+| `-size_tot_large` | Report only records larger than 1 MB, followed by the matrix and total sizes. |
 
 ## Example
+The example exercises all three methods at successive control indices.
+```tochnog
+echo -no
+number_of_space_dimensions 2
+derivatives
+materi_velocity
+materi_velocity_integrated
+materi_displacement
+materi_stress
+end_initia
 
+bounda_force  1  -geometry_line 1 -vely
+bounda_time  0  0 0 100 0
+bounda_time  1  0 1 100 1
+bounda_unknown  0  -ra 1 2 -ra -velx -vely
+control_print_database_method  20  -all
+control_print_database_method  21  -sizetot
+control_print_database_method  22  -size_tot_large
+control_timestep  20  0.1 0.1
+control_timestep  21  0.1 0.1
+control_timestep  22  0.1 0.1
+element  1  -quad4 1 2 3 4
+element_group  1  0
+geometry_line  1  0 1 1 1 1e-05
+group_materi_density  0  1
+group_materi_elasti_poisson  0  0
+group_materi_elasti_young  0  1000
+group_materi_memory  0  -total_linear
+group_type  0  -materi
+node  1  0 0
+node  2  1 0
+node  3  0 1
+node  4  1 1
+options_convection   -no
+options_inertia   -no
+options_mesh   -fixed_in_space -fixed_in_space
+options_processors   1
+options_stabilization   -static
+node_dof  1  0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+node_dof  2  0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+node_dof  3  0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+node_dof  4  0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+end_data
 ```
-control_print_database_method 20 -size_tot
-control_timestep                20  0.1 0.1
-```
 
-Produces `dbmeth20.dbs` with the memory footprint of every base record
-of the model.
+## Output
+`-all` writes database records. The size methods write `Size of ...` lines and a final `Total size is ...` line in the same `.dbs`-named text file.
 
-## Validation
+## Notes
+Any other method value is an error.
 
-Test `dbmeth` (validation-suite/test-2014): the three methods are
-exercised on the same small model and the generated `.dbs` files are
-checked: `-all` prints every record without size lines; `-size_tot`
-prints the sizes plus the system matrix; `-size_tot_large` prints only
-the system matrix line (all records of the model are smaller than
-1 Mb — the A/B against `-size_tot` discriminates the size filter).
+Record metadata is defined in `db_records.cc` `db_records_initialize()`. The methods are dispatched by `top.cc` and implemented in `print_db.cc` `print_database()`.
+
+## Differences with the Professional version
+None known.
