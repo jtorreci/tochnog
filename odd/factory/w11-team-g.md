@@ -193,3 +193,18 @@ odd/factory/w11-team-g.md
   `control_print_gid.md` user page is outside the allowed surfaces and is reported here for the orchestrator.
   No factory gate was run by the coder.
   STATUS: done
+
+- coder 2026-12-25 20:47 commit 4a2cf7a5: slice 5/7 rewrote pages 41-50
+  (`control_print_gid_smooth_dof` through `control_print_interface_stress`) with a bounded writer and full parent
+  review. Documented Gmsh file modes and companion defaults, the alias-only Gmsh node-type record, history
+  triples/factors/relative time/smoothing, and 2D projection without clipping plus 3D interface output. Parent
+  corrections: shortened the 3D interface example by removing unnecessary initialized dof arrays, documented the
+  unchecked zero-length projection-axis case, and fixed the Gmsh `node_rhside[ipuknwn]` divergence wording.
+  Checks run by the parent after corrections: `check_pages.py --strict` 10 pages, 0 errors; `run_examples.py`
+  10 examples, 0 failures; `check_pro_overlap.py` 10 pages, 0 shared prose; `git diff --check` clean.
+  Read-only assessment: passive risk, structural readback complete, no independent verifier required. This is
+  the fifth review slice boundary under the team file's ten-page commit rule. Out-of-scope issues for the
+  orchestrator: `control_print_gmsh_node_method.md` is missing, and the user README still describes
+  `control_print_interface_stress` as output along a cut line although the 2D reader does not clip elements.
+  No factory gate was run by the coder.
+  STATUS: done
