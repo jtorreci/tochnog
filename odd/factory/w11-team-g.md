@@ -170,3 +170,12 @@ odd/factory/w11-team-g.md
   `check_pro_overlap.py` 10 pages, 0 shared prose; `git diff --check` clean. This is the second review slice
   boundary under the team file's ten-page commit rule. No factory gate was run by the coder.
   STATUS: done
+
+- coder 2026-12-25 20:32 commit c0e91d41: slice 3/7 rewrote pages 21-30
+  (`control_print_dof_point_coordinates` through `control_print_gid_beam_vectors`). Documented the exact
+  right-hand-side alias behavior, smoothing parents and defaults, supported element methods, FRD file modes,
+  positive frequency limits and timeinterval precedence, and GiD beam-vector output. Checks run after formatting
+  the FRD divergence ID as code: `check_pages.py --strict` 10 pages, 0 errors; `run_examples.py` 10 examples,
+  0 failures; `check_pro_overlap.py` 10 pages, 0 shared prose; `git diff --check` clean. This is the third
+  review slice boundary under the team file's ten-page commit rule. No factory gate was run by the coder.
+  STATUS: done
