@@ -1,81 +1,131 @@
 # global_element_dof_apply
 
+Chooses whether the state dofs of an element are kept in its integration points and averaged to the nodes, or reduced to one value per node.
+
+**Status:** complete
+
 ## Description
 
-`global_element_dof_apply switch` (manual Professional 6.553; the GNU
-also accepts its older name `options_element_dof`):
+`global_element_dof_apply` sets how the non-principal dofs (strains, stresses, history variables) are stored.
+It is the Professional name of the GNU record `options_element_dof`: both names are accepted and stored in the
+database under `options_element_dof`.
 
-- `-yes` (default): dofs like strains, stresses and history variables are
-  kept in the element integration points (`element_intpnt_dof`); each element
-  uses its own values. They are also averaged to the global nodes, for
-  output and plotting.
-- `-no`: the elements use the averaged nodal values and keep nothing of
-  their own. This is an approximation: see "Why `-no` drifts" below.
-- `-only`: as `-yes`, but the non-principal dofs are NOT added to the
-  global nodes: the nodal strains/stresses keep their initial values,
-  only the integration points hold the state.
+- `-yes` is the default. Each element keeps its own state in the integration points
+  ([element_intpnt_dof](element_intpnt_dof.md)), and the state is also averaged to the nodes as output.
+- `-no` stores no element state. The elements use the averaged nodal values instead, one value per node.
+- `-only` keeps the integration-point state as with `-yes`, but does not add the non-principal dofs to the
+  nodes: `node_dof` keeps its input values for those dofs.
 
-Principal dofs (velocities, temperature, pressure, ...) always live on
-the nodes.
+The principal dofs (velocities, displacement, temperature, pressure and the other solved unknowns) always live
+on the nodes.
 
-## Why `-no` drifts
+With `-no` the program replaces the discontinuous integration-point field by one value per node and interpolates
+that value back to the integration points at the next step. The interpolation does not return the original
+values, so every step starts from a smoothed state and the displacements drift with the number of steps under a
+constant load. Use `-no` only to save memory in a large linear calculation solved in one step. With several
+steps, with plasticity or with any history variable, keep the default `-yes`.
 
-In a displacement finite element solution the displacements are
-interpolated with the shape functions, but the stresses are derived from
-them (sigma = D B u): they are discontinuous between elements and not in
-the space of the shape functions. One value per node is a projection of
-that field (an average at the shared nodes) and cannot be inverted:
-interpolating the nodal stresses back to the integration points does not
-return the original values (two `-quad4`: sigyy -14.75 and -4.79 on both
-sides of the shared edge come back as -10.98 and -8.86). With `-no` every
-step starts from that smoothed field, which is not in equilibrium with the
-load, so the displacements drift with the number of steps even for a
-constant load and a linear elastic material (column of two `-hex27` under
-self-weight: disz -0.019301 after 1 step, -0.020074 after 50; with `-yes`
--0.019301 for any number of steps). When to use `-no`: only to save memory
-in large linear calculations solved in one step (there the integration
-point stresses are D B u and the nodal projection is output only, so
-`-no` = `-yes`). With several steps, plasticity or any history variable,
-use the default `-yes`. With `control_mesh_map`, `-yes` projects the state to
-the nodes only once per map (see [control_mesh_map](control_mesh_map.md)).
-
-## Usage
+## Syntax
 
 ```
 global_element_dof_apply switch
 ```
 
+The record is defined as `OPTIONS_ELEMENT_DOF` in `db_records_initialize()` in `db_records.cc` (INTEGER, one
+value, no index). The name `global_element_dof_apply` is translated to it in `db_number()` in `database.cc`.
+`top()` in `top.cc` reads the switch at the start of the calculation and turns `-only` into `-yes` plus the
+internal flag `element_dof_only`. Any value other than `-yes` and `-only` behaves as `-no`.
+
+## Parameters
+
+| Parameter | Meaning |
+|---|---|
+| `switch` | `-yes` (default): integration-point state and nodal output. `-no`: no element state, the elements use the averaged nodal values. `-only`: integration-point state kept, non-principal dofs not added to the nodes. |
+
 ## Example
 
-```
+```tochnog
+(
+One quad4 compressed by a moving top edge with global_element_dof_apply
+-only: the node stress sigyy stays 0, while post_element_force, computed
+from the integration points, gives 3.2967033.
+)
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_displacement
+materi_stress
+end_initia
+node 1 0 0
+node 2 1 0
+node 3 0 1
+node 4 1 1
+element 1 -quad4 1 2 3 4
+group_type 0 -materi
+group_materi_memory 0 -total_linear
+group_materi_elasti_young 0 1000.
+group_materi_elasti_poisson 0 0.3
+geometry_line 1 0 0 1 0 0.01
+geometry_line 2 0 0 0 1 0.01
+geometry_line 3 0 1 1 1 0.01
+bounda_dof 0 -geometry_line 1 -vely
+bounda_dof 1 -geometry_line 2 -velx
+bounda_dof 2 -geometry_line 3 -vely
+bounda_time 2 0 0 1 0.02
+post_point 0 0.5 0.5
+post_element_force 0 0. 1. 0. 0. 0.5 0.
+post_element_force_geometry 0 -geometry_line 1
+control_timestep 0 0.1 0.5
 global_element_dof_apply -only
+target_item 0 -node_dof 4 -sigyy
+target_value 0 0. 1.e-12
+target_item 1 -post_element_force_result 0 0
+target_value 1 3.2967032967 1.e-6
+end_data
 ```
 
-Tests: `validation-suite/test-2026/global_element_dof_apply1` (`-yes`,
-= Professional), `_apply2` (`-no`, = Professional nodal stresses),
-`_apply3` (`-only`: node sigyy 0, `post_element_force` from the
-integration points 3.2967), `_apply_steps1` (`-yes`: 10 steps under a
-constant load = 1 step, = Professional), `_apply_plastic1` (`-yes`,
-von Mises cantilever = Professional).
+The two targets pass: the nodal `sigyy` of node 4 stays 0 and the section force from the integration points is
+3.2967033.
+
+## Output
+
+The switch is stored in the printed database under its GNU name `options_element_dof`.
+
+## Notes
+
+- `-only` keeps the state of the elements and stops the nodal update of the non-principal dofs: the routine
+  `parallel_new_dof_diagonal()` in `dof.cc` skips those dofs when `element_dof_only` is set.
+- With `control_mesh_map` and `-yes` the state is projected to the nodes once per map; see
+  [control_mesh_map](control_mesh_map.md).
+- The switch is also consulted in `elem()` in `elem.cc`, in `materi.cc`, in `data()` in `data.cc` and in
+  `rotate3d.cc`.
+- The integration-point stresses are also kept for the section force when `-no` is set, so
+  `post_element_force` gives the same result as with `-yes`.
+- `global_element_dof_from_node_dof` controls the initial fill of `element_intpnt_dof` from `node_dof`; see
+  [global_element_dof_from_node_dof](global_element_dof_from_node_dof.md).
 
 ## Differences with the Professional version
 
-- `-only`: the Professional 02-08-2026 stops with "Program error detected
-  for data item: element_intpnt_dof"; the GNU follows the manual
-  (DIVERGENCES `GEDA-ONLY`, class D).
-- `post_element_force` with `-no` = the Professional (C93, 2026-11-27):
-  the integration-point stresses are kept for the section, the result is
-  the `-yes` one.
-- With plasticity `-no` does not converge with the step size in either
-  program (quad4 cantilever, von Mises: section shear -0.071 / -0.094 /
-  -0.103 / -0.082 in the GNU and -0.060 / -0.077 / -0.079 / -0.056 in the
-  Professional at 5 / 10 / 20 / 50 steps, against -0.179 with `-yes`,
-  where both programs agree). Part of `C136-GEDA-NO-NODAL`.
-- The projection to the nodes with `-no` differs (DIVERGENCES
-  `C136-GEDA-NO-NODAL`, class A): the Professional uses the lumped
-  projection sum(N w sigma) / sum(N w), the GNU the `-yes` output
-  recovery. Both drift with the steps (above): limit disz -0.0200737
-  (GNU) and -0.0199184 (Professional) against -0.0193006 with `-yes`.
-  After one step from a zero state the displacements are the same and only
-  the printed nodal stresses differ.
-- The `.dbs` record name is `options_element_dof`.
+- With `-no` the GNU nodal values are the same recovery as with `-yes`. The Professional uses a lumped
+  projection. In a column of two hex27 under a constant self weight and with a linear elastic material the
+  displacements drift with the steps in both programs: after 50 steps the limit is -0.0200737 in the GNU and
+  -0.0199184 in the Professional, against -0.0193006 with `-yes`. After one step from a zero state the
+  displacements agree and only the printed nodal stresses differ. Id: `C136-GEDA-NO-NODAL`, see
+  [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
+- The Professional stops on `-only` with "Program error detected for data item: element_intpnt_dof". The GNU
+  implements `-only` as the manual describes it. Id: `GEDA-ONLY`, see
+  [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
+
+## See also
+
+- [element_intpnt_dof](element_intpnt_dof.md)
+- [element_dof](element_dof.md)
+- [global_element_dof_from_node_dof](global_element_dof_from_node_dof.md)
+- [control_mesh_map](control_mesh_map.md)
+
+## History
+
+- `post_element_force` with `-no` now gives the `-yes` result (`C93`, 2026-11-27).
+- `-only` follows the manual (`GEDA-ONLY`, 2026-11-02).
+- The record was named `element_dof` before the split into `element_intpnt_dof` and `element_dof`; the `.dbs`
+  name is `options_element_dof`.
