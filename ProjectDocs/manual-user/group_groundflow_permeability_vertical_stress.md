@@ -1,81 +1,85 @@
 # group_groundflow_permeability_vertical_stress
 
+Makes the groundflow permeability depend on the vertical effective stress at each integration point.
+
+**Status:** complete
+
 ## Description
-
-Stress-dependent permeability for ground water flow. The permeability
-coefficient depends on the vertical effective stress `sigv`:
-
+Adds a stress-dependent permeability law for the elements of a group:
 ```
-kp = a / (sigv / sig0)^b
+kp = a / (|sigv| / sig0)^b
 ```
+The computed value is clamped between `minimum` and `maximum` and assigned to every space direction of the permeability, so the result is isotropic even if `group_groundflow_permeability` has different values per direction. `sigv` is the normal stress component along the last space axis (`sigyy` in 2D, `sigzz` in 3D) of the current integration-point stress from the material model. Tochnog stores effective stress there, so no pore pressure is subtracted, and the chosen axis does not follow `force_gravity`.
 
-where `a`, `b` and `sig0` are user parameters. The result is clamped to the
-given `minimum` and `maximum` values. `sigv` is the vertical EFFECTIVE stress
-at the integration point: the normal component along the last axis (`sigyy`
-in 2D, `sigzz` in 3D) of the `materi_stress` of that point, taken in absolute
-value. In Tochnog `materi_stress` already is the effective stress, so no pore
-pressure is subtracted. The axis does not follow `force_gravity`.
+Where no current material stress exists (for example in a group without `-materi`), or where `|sigv|` is at most `1.e-10`, the base value from [group_groundflow_permeability](group_groundflow_permeability.md) is kept. The law is evaluated separately at every integration point, which keeps it independent of nodal averaging.
 
-This record is used in combination with `group_groundflow_permeability`:
-the base permeability is used where the vertical stress is extremely small
-(avoiding division by zero); everywhere else the stress-dependent law above
-is used.
+The record requires exactly five values. When it is absent the base permeability applies everywhere. The input check requires the `groundflow_pressure` and `materi_stress` unknowns, and `group_type` must exist at the same group index; a useful model gives the group both `-materi` and `-groundflow`. The law is intended for two- or three-dimensional problems.
 
-Only intended for 2D or 3D problems.
-
-Requires `groundflow_pressure`, `materi_stress` and
-`group_groundflow_permeability`, and an element group with both the
-`-materi` and the `-groundflow` type (in any order): a point without a
-materi stress keeps `group_groundflow_permeability`.
-
-## Usage
-
+## Syntax
 ```
-group_groundflow_permeability <element_group>  kx [ky [kz]]
-group_groundflow_permeability_vertical_stress <element_group>
-                        a b sig0 minimum maximum
+group_groundflow_permeability_vertical_stress <element_group> <a> <b> <sig0> <minimum> <maximum>
 ```
+`<element_group>` is the element-group index; the five following values are double-precision numbers. Exactly five values are required.
 
 ## Parameters
-
 | Parameter | Meaning |
-|-----------|---------|
-| `a` | Permeability scale (same units as the base permeability). |
-| `b` | Stress exponent of the law. |
-| `sig0` | Reference stress. |
-| `minimum` | Lower clamp of the computed permeability. |
-| `maximum` | Upper clamp of the computed permeability. |
+|---|---|
+| `element_group` | Element-group index; must have `group_type` at the same index. |
+| `a` | Permeability scale, in the same units as `group_groundflow_permeability`. |
+| `b` | Exponent applied to the normalized stress ratio. |
+| `sig0` | Reference stress; must be nonzero. |
+| `minimum` | Lower clamp of the computed permeability (applied first). |
+| `maximum` | Upper clamp of the computed permeability (applied second, so it wins if `minimum > maximum`). |
 
 ## Example
-
-```
-groundflow_pressure
+```tochnog
+echo -no
+number_of_space_dimensions 2
+materi_velocity
 materi_stress
-...
-group_type 0  -materi -groundflow
-group_groundflow_permeability 0  0.1 0.1
-group_groundflow_permeability_vertical_stress 0
-                        0.1   (a)
-                        1.0   (b)
-                        100.  (sig0)
-                        0.01  (minimum)
-                        1.0   (maximum)
+groundflow_pressure
+end_initia
+node 1 0 0
+node 2 0 0.001
+node 3 1 0
+node 4 1 0.001
+element 1 -quad4 1 3 2 4
+group_type 0 -materi -groundflow
+group_materi_elasti_young 0 1000000.0
+group_materi_elasti_poisson 0 0.
+group_materi_density 0 0.
+group_groundflow_capacity 0 1.e-6
+group_groundflow_permeability 0 1 1
+group_groundflow_permeability_vertical_stress 0 7 2 2 1.e-6 1.e6
+bounda_dof 0 1 -pres
+bounda_time 0 0 0.1 1e9 0.1
+bounda_dof 1 3 -pres
+bounda_time 1 0 -0.1 1e9 -0.1
+bounda_dof 2 2 -pres
+bounda_time 2 0 0.1 1e9 0.1
+bounda_dof 3 4 -pres
+bounda_time 3 0 -0.1 1e9 -0.1
+bounda_dof 4 1 -velx -vely
+bounda_time 4 0 0 1e9 0
+bounda_dof 5 2 -velx
+bounda_time 5 0 0 1e9 0
+bounda_dof 6 2 -vely
+bounda_time 6 0 -1e-08 1e9 -1e-08
+bounda_dof 7 3 -velx -vely
+bounda_time 7 0 0 1e9 0
+bounda_dof 8 4 -velx
+bounda_time 8 0 0 1e9 0
+bounda_dof 9 4 -vely
+bounda_time 9 0 -1e-08 1e9 -1e-08
+control_timestep 0 1 1
+control_solver 0 -matrix_iterative_bicg
+options_processors 1
+end_data
 ```
+The prescribed top velocity compresses the single quad4 and creates a vertical effective stress; with `7 2 2` the permeability follows `7 / (|sigyy| / 2)^2`, clamped by the given bounds. Inspect `pres`; it reflects the stress-dependent permeability.
 
 ## Notes
-
-- The law is evaluated at every integration point with the stress of that
-  point; the element conductance is the integral of the point values.
-- If `|sigv|` is below 1e-10 (no stress yet, or no `-materi` type), the base
-  `group_groundflow_permeability` value is kept.
-- Examples: `validation-suite/test-2026/groundflow_permeability_vertical_stress1.dat`
-  (`7 2 2`, gravity along -x: still `sigyy`; uniform and varying stress)
-  and `groundflow_permeability_vertical_stress2.dat` (stiffer neighbour
-  group: the element's own point stress, not the nodal average) and
-  `groundflow_permeability_vertical_stress3.dat` (3D: `sigzz`, gravity
-  along -y).
+Registered in `db_records.cc` (`db_records_initialize()`) as a double-precision record of fixed length five in class `GROUNDFLOW`, with `group_type` required at the same index. `groundda.cc` `groundflow_data()` reads the five parameters with a fixed-length check, takes the last-axis component of the current point stress stored by `materi.cc` `materi()`, and assembles the clamped law. The input check requires the `groundflow_pressure` and `materi_stress` unknowns.
 
 ## Differences with the Professional version
-
-- None known: the rule above was measured on the Professional 02-08-2026
-  (VG-SUCTION-DOF, 2026-12-05) and both tests reproduce it to 1e-10.
+None known.

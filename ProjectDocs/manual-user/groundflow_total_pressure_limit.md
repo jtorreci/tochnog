@@ -1,104 +1,71 @@
 # groundflow_total_pressure_limit
 
+Caps the calculated total pore pressure and treats soil at that cap as dry for the Darcy velocity.
+
+**Status:** complete
+
 ## Description
+Sets the largest total pore pressure that the program reports and applies to the soil skeleton. The total pressure follows from the hydraulic head dof and the water weight: `pres - density * g_vert * z`, where `g_vert` is the last component of `force_gravity`. At every node, prescribed nodes included, a higher value is cut to the limit. The `pres` dof itself is never changed. The capped nodal values feed the skeleton pore pressure, the `post_calcul` total-pressure output and the dry test below.
 
-Maximum allowed total pressure (manual Professional 6.587): any higher
-calculated total pressure is cut off to this value. **Default the limit is
-0**, so the record is only needed to change it.
+When the total pressure interpolated to an integration point from the capped nodal values reaches the limit, the groundflow velocity at that point is driven to zero instead of the permeability times the head gradient. With the default limit `0`, points at and above the phreatic level therefore get no Darcy velocity.
 
-What the limit does:
+Tension is positive. A compressed point has a negative total pressure and passes through a limit of zero. Set a large value such as `1.e10` to keep positive total pressures and the velocity everywhere; set a negative value to cap total pressure below zero.
 
-- The **calculated total pressure** (`post_calcul -groundflow_pressure
-  -total_pressure`, `-to_pres`) is capped at the limit at every node,
-  prescribed nodes included. The same cap applies wherever the program
-  uses the total pressure (pore pressure on the skeleton, wet/dry density,
-  `-total_pressure` boundary conversions).
-- The **groundflow velocity** is 0 where the total pressure at an
-  integration point (interpolated from the capped nodal total pressures)
-  reaches the limit: there is no water there (the dry rule of manual
-  2.4.3). With the default 0 this means a zero Darcy velocity wherever the
-  total pressure is 0 or positive (at and above the water table).
-- The **`pres` dof is never cut**: the groundflow equation, including the
-  consolidation term, is solved unchanged. The limit only acts on what is
-  derived from the total pressure.
+The cap is applied in `groundflow_phreatic_coord()`. The non-saturated van Genuchten law in `groundda.cc` builds its pore pressure directly from the head and is not capped by this record.
 
-Typical use: the default 0 models soil that cannot carry suction (positive
-total pressure in the tension-positive convention). Set a large value (for
-example `1.e10`) to keep positive total pressures and the Darcy velocity
-everywhere; set a negative value to cap the total pressure below 0.
-
-Sign convention: tension positive. With `force_gravity (0,-1)` the pore
-pressure below the water level is negative (compression), so the limit
-caps the positive (suction) side; compression passes through.
-
-`groundflow_pressure` must be an unknown of the analysis.
-
-### Pore pressure on the soil skeleton (C177)
-
-The pore pressure that acts on the soil skeleton (`-materi -groundflow`
-groups, with `groundflow_pressure` or a static phreatic level) is the total
-pressure computed at the element NODES (capped there by this limit) and
-interpolated to the integration points, as in the Professional. An element
-that crosses the phreatic level therefore gets a linear pore-pressure
-distribution between its wet and dry nodes. Before 2026-12-10 the GNU capped
-the pressure at each integration point, which gave less buoyancy in such
-elements (test `groundflow_pore_pressure_nodal1`).
-
-## Usage
-
+## Syntax
 ```
 groundflow_total_pressure_limit <limit>
 ```
 
 ## Parameters
-
 | Parameter | Meaning |
-|-----------|---------|
-| `limit`   | Maximum allowed calculated total pressure. Default 0 (record absent). |
+|---|---|
+| `limit` | Maximum calculated total pressure, double precision. Default `0` when the record is absent. This record has no index. |
 
 ## Example
-
-One quad4 with a prescribed solid velocity (divergence 2), consolidation
-and capacity storage active, pres 0 prescribed at the bottom; the free top
-nodes develop `pres` 1.6667 (validation tests
-`test-2026/groundflow_total_pressure_limit_default1`, `_high1`,
-`_negative1`, `test-2014/groundflow_total_pressure_limit`, `_dry`):
-
-```
-groundflow_consolidation_apply   -yes
-inertia_apply   -yes
-groundflow_total_pressure_limit  0.5
+```tochnog
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_stress
+groundflow_velocity
+groundflow_pressure
+end_initia
+node 1 0 0
+node 2 1 0
+node 3 0 1
+node 4 1 1
+element 1 -quad4 1 2 3 4
+group_type 0 -groundflow -materi
+group_groundflow_capacity 0 1
+group_groundflow_permeability 0 0.1 0.1
+group_materi_elasti_young 0 1
+group_materi_memory 0 -updated_linear
+bounda_dof 0 -ra 1 3 -ra -velx
+bounda_dof 1 -ra 2 4 -ra -velx
+bounda_dof 2 -ra 1 2 3 4 -ra -vely
+bounda_dof 3 -ra 1 2 -ra -pres
+bounda_time 0 0 -1 1 -1
+bounda_time 1 0 1 1 1
+bounda_time 2 0 0 1 0
+bounda_time 3 0 0 1 0
+groundflow_consolidation_apply -yes
+groundflow_total_pressure_limit 0.5
+inertia_apply -yes
+mesh -fixed_in_space -fixed_in_space
 post_calcul -groundflow_pressure -total_pressure
+control_timestep 0 1 1
+options_processors 1
+end_data
 ```
+The free top nodes still solve `pres` while the total-pressure post-calculation output is capped at `0.5`. The velocity equation turns off only at integration points whose interpolated capped pressure reaches the limit.
 
-| input | free-node `pres` | total pressure top / bottom | `gvely` |
-|---|---|---|---|
-| no record (limit 0) | 1.6667 | 0 / 0 | 0 |
-| limit 0 | 1.6667 | 0 / 0 | 0 |
-| limit 0.5 | 1.6667 | 0.5 / 0 | 0.16667 |
-| limit 100 | 1.6667 | 1.6667 / 0 | 0.16667 |
-| limit -0.5 | 1.6667 | -0.5 / -0.5 | 0 |
-
-Corpus `ground1` (pres 1 at the bottom, 0 at the top, no gravity): the
-total pressure is 1 / 0.5 / 0, capped to 0 at every node, so the limit is
-reached everywhere and `gvely` is 0; with `groundflow_total_pressure_limit
-1.e10` it is -0.05 (`test-2026/groundflow_velocity_dry1`, `_dry2`).
+## Notes
+Registered in `db_records.cc` (`db_records_initialize()`) as a double-precision record of length one with no index, class `GROUNDFLOW`. `groundfl.cc` `groundflow_total_pressure_limit()` reads it and supplies the default `0`. `groundflow_phreatic_coord()` applies the cap; `groundflow()` interpolates the capped nodal values and switches the velocity equation to zero within a relative tolerance of `1.e-10` at the limit. The input check requires the `groundflow_pressure` unknown.
 
 ## Differences with the Professional version
+None known. The dry rule of manual 2.4.3, which would skip the consolidation term when the limit is 0 and the pressure is 0, is deliberately not applied; the Professional does not apply it either. See [DRY-RULE](../DIVERGENCES-PROFESSIONAL.md).
 
-None known. The behaviour above was measured on the Professional
-02-08-2026 (F4 T1 probes: the five rows of the table, positive and
-negative pressure fields, and `ground1`) and the GNU gives the same
-values.
-
-History: until F4 (2026-10-09) the GNU needed the record to activate the
-limit, cut the solved `pres` dof of the free nodes, skipped the
-consolidation term when the limit was 0 and the pressure 0, and capped the
-post-processed total pressure with `groundflow_pressure_atmospheric`
-instead. Aligned with manual 6.587 and the Professional by project-owner
-decision 2026-10-07 (former DIVERGENCES TPL and K10). Note that manual
-2.4.3 says the consolidation part is skipped when the limit is 0 and the
-total pressure is 0; the Professional does not skip it (free-node `pres`
-1.6667 with the default limit), and the GNU follows the Professional.
-
-- **Deliberate divergence from the manual (decision 2026-10-09, the "ley seca"):** the dry rule of manual 2.4.3 (limit 0 and pres 0 skip the consolidation term) is not applied, as in the Professional 02-08-2026. See `ProjectDocs/DIVERGENCES-PROFESSIONAL.md` (DRY-RULE).
+## History
+The limit and its default `0` were aligned with the Professional: the calculated total pressure is now capped at every node, the `pres` dof is left untouched, and the consolidation term is no longer switched off at zero pressure.

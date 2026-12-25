@@ -40,6 +40,7 @@ bounda_time 0 0 0 1 0
 bounda_time 1 0 1 1 1
 groundflow_seepage_eps 0.05
 groundflow_seepage_geometry 0 -geometry_line 1
+groundflow_total_pressure_limit 1.e10
 control_timestep 0 1 1
 options_processors 1
 options_stabilization -static

@@ -48,6 +48,7 @@ bounda_time 1 0 1 1 1
 bounda_time 2 0 0 1 0
 bounda_time 3 0 0 1 0
 groundflow_consolidation_apply -yes
+groundflow_total_pressure_limit 1.e10
 inertia_apply -yes
 mesh -fixed_in_space -fixed_in_space
 control_timestep 0 1 1

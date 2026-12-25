@@ -1,54 +1,62 @@
 # groundflow_seepage_geometry
 
+Selects geometric entities where a pressure boundary can close itself when water tends to enter the domain.
+
+**Status:** complete
+
 ## Description
+Selects a geometric entity of the flow domain as a seepage face. For a node on that entity, `bounda()` takes the dot product of the nodal `groundflow_velocity` and the entity normal. When that value is below `-groundflow_seepage_eps`, the pressure condition that `bounda_dof` writes on the node is dropped. Outward flow, or inflow below the tolerance, leaves the pressure condition in place. A free exit face can therefore open and close as the solution advances.
 
-Specifies an edge of the groundflow domain for which the groundwater is only
-allowed to flow outwards of the domain; flow into the domain is not allowed on
-that edge. The geometrical entity should be specified such that the normal of
-the geometry points outwards the material (so outwards the groundflow domain).
+The test applies only to pressure boundary conditions (`-pres` or `-topres`). It requires the `groundflow_pressure` unknown and runs only when the `groundflow_seepage_eps` record is present; that record switches the seepage test on (see [groundflow_seepage_eps](groundflow_seepage_eps.md)). It also needs the `groundflow_velocity` unknown: when that unknown is absent the velocity component is zero, so a positive tolerance never releases the condition.
 
-This option comes in handy when the point of groundwater flow exit is not known
-in advance of the calculation; it will be a result of the calculation instead.
+The normal is the one produced by `geometry()`. In two dimensions a line has the normal `(-dy, dx)` for the direction from its first point to its second. List the geometry points in the order that makes this normal point out of the material.
 
-Typical usage combines the seepage edge with a zero-pressure boundary condition
-(free air):
-
-```
-groundflow_seepage_geometry 10 -geometry_line 100
-bounda_dof 20 -geometry_line 100 -total_pressure
-bounda_time 20 0.0
-```
-
-The total pressure (pore pressure) is set to 0 on the geometry line 100, to
-account for free air at that edge. Since at that edge water cannot enter the
-domain the seepage option is applied to that edge. The result of these combined
-options is that on nodes with outward flow a total pressure 0 boundary
-condition is imposed, whereas on other nodes no boundary condition is imposed
-(so that the flow is 0 at those nodes). The transition point between these
-outflow nodes and nodes with zero flow will be found automatically as a result
-of the calculation.
-
-## Usage
-
+## Syntax
 ```
 groundflow_seepage_geometry <index> <geometry_item_name> <geometry_item_index>
 ```
+`<index>` is a non-negative record index; every active index up to the largest one is examined. `<geometry_item_name>` is a geometry keyword with a leading minus sign, for example `-geometry_line`. `<geometry_item_index>` is the index of that geometry record. The record stores two integers: the first value is the negative record number of the geometry keyword.
 
 ## Parameters
-
-| Parameter | Meaning                                                         |
-|-----------|-----------------------------------------------------------------|
-| `index`   | Record index.                                                    |
-| `geometry_item_name` | Geometry type, e.g. `-geometry_line`.                  |
-| `geometry_item_index` | Geometry index.                                        |
+| Parameter | Meaning |
+|---|---|
+| `index` | Record index. Every active record index is scanned. |
+| `geometry_item_name` | Geometry keyword with a leading minus sign, for example `-geometry_line`, `-geometry_triangle`, or `-geometry_set`. |
+| `geometry_item_index` | Integer index of the geometry record. |
 
 ## Example
-
+```tochnog
+echo -no
+number_of_space_dimensions 2
+groundflow_velocity
+groundflow_pressure
+end_initia
+node 1 0 0
+node 2 1 0
+node 3 0 1
+node 4 1 1
+element 1 -quad4 1 2 3 4
+group_type 0 -groundflow
+group_groundflow_capacity 0 1
+group_groundflow_permeability 0 0.1 0.1
+geometry_line 1 1 0 0 0 1e-5
+geometry_line 2 0 1 1 1 1e-5
+bounda_dof 0 -geometry_line 1 -pres
+bounda_dof 1 -geometry_line 2 -pres
+bounda_time 0 0 0 1 1
+bounda_time 1 0 1 1 1
+groundflow_seepage_eps 0.05
+groundflow_seepage_geometry 0 -geometry_line 1
+groundflow_total_pressure_limit 1.e10
+control_timestep 0 1 2
+options_processors 1
+options_stabilization -static
+end_data
 ```
-groundflow_seepage_geometry 10 -geometry_line 100
-bounda_dof 20 -geometry_line 100 -pres
-bounda_time 20 0.0
-```
+The bottom line is the seepage face with its normal pointing down because its points run from right to left. Inspect `pres` on that line: the pressure condition is dropped once the velocity component into the domain falls below `-groundflow_seepage_eps`.
 
-The bottom edge (line 100) is a seepage edge: water can only leave the domain
-there, and the exit point is determined automatically.
+## Notes
+Registered in `db_records.cc` (`db_records_initialize()`) as an integer record of length two in class `GROUNDFLOW`, with a normal record index. With no record no geometry is treated as a seepage face. The combination check requires the `groundflow_pressure` unknown. `bounda.cc` `bounda()` reads the record, calls `geometry.cc` `geometry()` for the entity test and normal, and projects the nodal `groundflow_velocity` values stored in `node_dof`.
+
+## Differences with the Professional version
+None known.
