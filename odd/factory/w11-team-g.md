@@ -151,3 +151,13 @@ odd/factory/w11-team-g.md
 - WG5: no file outside the allowed surfaces changes, and the docs gate passes.
 
 ## Log
+
+- coder 2026-12-25 20:27 commit 03bdc208: slice 1/7 rewrote pages 1-10 (`control_post` through
+  `control_print_dof_id`) from `db_records.cc` and the reading routines. Corrected the old claims that
+  `control_post` triggers post-processing (it has no reader) and that the data-versus-data factor uses the parent
+  index (it uses the running control index). Every page now names its source metadata and reader. Checks run:
+  `check_pages.py --strict` 10 pages, 0 errors; `run_examples.py` 10 examples, 0 failures;
+  `check_pro_overlap.py` 10 pages, 0 shared prose; `git diff --check` clean. This is the first review slice
+  boundary under the team file's ten-page commit rule. The missing `control_print_data_versus_data.md` page is
+  outside the allowed surfaces and is reported here for the orchestrator. No factory gate was run by the coder.
+  STATUS: done
