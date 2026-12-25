@@ -1,42 +1,80 @@
-# number_steps (number_timesteps, number_timesteps_total, number_iterations)
+# number_steps
+
+Output records that count the time steps and the equilibrium iterations of a calculation.
+
+**Status:** complete
 
 ## Description
 
-Step counters written to the database (`.dbs`), as the Professional
-02-08-2026 does (its manual does not list them). They show how far a
-calculation went: useful when a database or restart file is inspected,
-and as `target_item` / print names.
+The database holds four integer counters. They are output records: the program writes them, and they can be read from the `.dbs` database and named in print records. They are not values of the input.
 
 | Record | Meaning |
-|--------|---------|
-| `number_steps` | All time steps done so far (written from the first time step). |
-| `number_timesteps_total` | All time steps done so far (0 before the first one). |
-| `number_timesteps` | Time steps of the current control index: 0 when an index is entered, also an index without `control_timestep`. |
-| `number_iterations` | Equilibrium iterations of the last time step. |
+|---|---|
+| `number_steps` | Number of time steps done in the whole run. Written from the first time step. |
+| `number_timesteps_total` | Number of time steps done in the whole run; 0 before the first time step. |
+| `number_timesteps` | Number of time steps of the current control index; 0 when a control index is entered, also an index without `control_timestep`. |
+| `number_iterations` | Number of equilibrium iterations of the last time step. |
 
-The counters are updated at the end of every time step, before the
-prints of that step, and they continue after a `control_restart`
-(10 + 5 steps with a restart in between: `number_steps` 15,
-`number_timesteps` 5).
+The counters are updated at the end of every time step, before the prints of that step. The totals `number_steps` and `number_timesteps_total` continue after a `control_restart`.
 
-## Usage
+## Syntax
 
-They are output records; they are not given in the input.
+These records are not part of the input. In the `.dbs` database they appear as:
+
+```
+number_steps 1
+number_timesteps 1
+number_timesteps_total 1
+number_iterations 2
+```
+
+The four records are defined in `db_records_initialize()` in `db_records.cc` as INTEGER records of one value with no index. `step_start()` in `top.cc` resets `number_timesteps` and `number_timesteps_total` on entering a control index and writes `number_iterations` at every equilibrium iteration. `step_close()` in `top.cc` increments `number_steps`, `number_timesteps` and `number_timesteps_total`.
+
+## Parameters
+
+None.
 
 ## Example
 
-```
-control_timestep 0  0.5 1.
-control_print_database 5  -separate_sequential
-control_timestep 12  0.25 0.75
+```tochnog
+(
+Two time steps of a bar; the database of the run holds the step counters.
+)
+echo -no
+number_of_space_dimensions 1
+materi_velocity
+materi_displacement
+materi_stress
+end_initia
+node 1 0
+node 2 1
+element 1 -bar2 1 2
+group_type 0 -materi
+group_materi_elasti_young 0 1.
+bounda_dof 10 1 -velx
+bounda_dof 20 2 -velx
+bounda_time 20 1.
+control_timestep 0 0.5 1.
+control_print_database 0 -yes
+end_data
 ```
 
-At the end: `number_steps 5`, `number_timesteps_total 5`,
-`number_timesteps 3`, `number_iterations 2`; the database printed at
-index 5 has `number_timesteps 0` (tests `number_steps_counters1`,
-`number_steps_counters2`).
+The `.dbs` file of the run holds `number_steps 2`, `number_timesteps 2`, `number_timesteps_total 2` and `number_iterations 2`.
+
+## Output
+
+The four counters are written to the `.dbs` database under their names `number_steps`, `number_timesteps`, `number_timesteps_total` and `number_iterations`.
+
+## Differences with the Professional version
+
+No known differences.
+
+## See also
+
+- [control_timestep](control_timestep.md)
+- [control_print_database](control_print_database.md)
+- [control_print_number_iterations](control_print_number_iterations.md)
 
 ## History
 
-- C156 (2026-12-03): added, = Professional 02-08-2026. Before, the GNU
-  wrote none of them.
+- The counters were added to the database, as in the Professional version (`C156`, 2026-12-03). Before, the program wrote none of them.
