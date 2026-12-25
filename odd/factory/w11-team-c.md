@@ -162,3 +162,11 @@ odd/factory/w11-team-c.md
   expansion in the linear entry, and `materi_elasti_young_power_apply.md` retains non-canonical Spanish headings.
   The worker also reported scratch files under `/tmp`, contrary to the factory scratch rule; no such files are in
   the worktree, and later worker instructions require the team scratch directory explicitly.
+- coder progress 2026-12-25 19:11 commit 7295eb6b: delegated pages 31-40 and reviewed the complete diff.
+  Parent-rerun checks: strict pages 10/0 errors, examples 10/0 failed, Professional overlap 10/0. Fourth slice
+  boundary recorded. `cap1` now documents the code order `c phi M lambda* kappa* K_ref p_ref m`. Existing
+  `validation-suite/test-2014/mcap1.dat` and `test-2026/cap1_c1his_analytic1.dat` still pass `0.5 10` in the old
+  order even though the code reads that as c=0.5, phi=10 radians; tests were not edited because they are outside
+  the allowed surfaces. `updated_area` acceptance differs from Professional but has no DIVERGENCES row yet;
+  the page reports this explicitly and the Log preserves it for the orchestrator. Hardsoil wall reduction uses
+  constant 2/3 and ignores the factor record, also documented.
