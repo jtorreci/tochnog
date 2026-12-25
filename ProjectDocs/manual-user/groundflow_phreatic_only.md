@@ -1,50 +1,68 @@
 # groundflow_phreatic_only
 
+Restricts groundflow data to groups named by `groundflow_phreatic_level_multiple_element_group`.
+
+**Status:** complete
+
 ## Description
+Restricts groundflow data to groups named by `groundflow_phreatic_level_multiple_element_group`. Other groups lose `-groundflow` from `group_type` and have their `group_groundflow_*` records deleted.
 
-`groundflow_phreatic_only switch` (manual 6.581, no index). With `-yes`,
-the groundflow data is removed for the element groups that are not listed
-in a `groundflow_phreatic_level_multiple_element_group` record, so only
-the groups that have a multiple phreatic level keep their groundflow.
-Default `-no`.
+## Syntax
+```
+groundflow_phreatic_only <switch>
+```
 
-## Effect on the calculation
-
-Before the calculation starts, for each group that no multiple level
-lists:
-
-- `-groundflow` leaves its `group_type` (`-materi -groundflow` becomes
-  `-materi`);
-- its `group_groundflow_*` records are deleted.
-
-Those elements then carry no pore pressure (`materi_total_pressure` 0 at
-their integration points), as in the Professional 02-08-2026, which edits
-the database the same way (the `.dbs` shows the new `group_type`).
-
-A group whose only type is `-groundflow` would be left without a type:
-that is an input error, `Error: group : N has only -groundflow and is not
-in groundflow_phreatic_level_multiple_element_group`. The Professional
-also stops there, with `Error detected for data item : group_type`.
+## Parameters
+| Parameter | Meaning |
+|---|---|
+| `switch` | `-yes` performs the database restriction. `-no` is the default and leaves all groups unchanged. This record has no index. |
 
 ## Example
-
-```
-groundflow_phreatic_level_multiple 0 2.5
+```tochnog
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_displacement
+materi_stress
+groundflow_pressure
+groundflow_velocity
+end_initia
+node 1 0 0
+node 2 1 0
+node 3 0 1
+node 4 1 1
+node 5 0 2
+node 6 1 2
+element 1 -quad4 1 2 3 4
+element 2 -quad4 3 4 5 6
+element_group 1 1
+element_group 2 2
+group_type 1 -materi -groundflow
+group_type 2 -materi -groundflow
+group_materi_elasti_young 1 1000
+group_materi_elasti_young 2 1000
+group_materi_memory 1 -total_linear
+group_materi_memory 2 -total_linear
+group_groundflow_permeability 1 0.1 0.1
+group_groundflow_permeability 2 0.1 0.1
+bounda_dof 0 -ra 1 2 3 4 5 6 -ra -velx -vely
+bounda_time 0 0 0 1 0
+bounda_dof 1 -ra 1 2 -ra -pres
+bounda_time 1 0 -3 1 -3
+force_gravity 0 -1
+groundflow_density 1
+groundflow_phreatic_level_multiple 0 1.5
 groundflow_phreatic_level_multiple_element_group 0 1
 groundflow_phreatic_only -yes
-group_type 1  -materi -groundflow
-group_type 2  -materi -groundflow     ( becomes -materi )
+post_calcul -groundflow_pressure -total_pressure
+control_timestep 0 1 1
+options_processors 1
+end_data
 ```
+Group 1 retains groundflow because the multiple level names it. Group 2 becomes mechanical only.
 
-Self-checking inputs in `validation-suite/test-2026`:
-`groundflow_phreatic_only1` (`-yes`), `groundflow_phreatic_only2` (`-no`),
-`groundflow_phreatic_only_error1`.
+## Notes
+A group left with no type is an input error. The record is registered in `db_records.cc`; `groundfl.cc` `groundflow_phreatic_only_apply()` performs the edits after input and before calculation.
 
 ## Differences with the Professional version
-
-- The error for a group left without a type names the group and the
-  reason; the Professional only names `group_type`.
-- In the coupled test the total pressures are equal; the mechanical
-  results already differ without this record (coupled column with a
-  non-static multiple level), so the comparison holds for the database
-  edit and the pressures only.
+The GNU error names a group that would lose its only type; the Professional reports the more general `group_type` error. Other compared pressure results are unchanged. See [the divergence index](../DIVERGENCES-PROFESSIONAL.md).

@@ -1,57 +1,63 @@
 # groundflow_pore_pressure_groups
 
+Explains which element groups transfer pore pressure to the material skeleton.
+
+**Status:** complete
+
 ## Description
+Explains which element groups transfer pore pressure to the material skeleton. This is a behavior page; there is no `groundflow_pore_pressure_groups` input record.
 
-Which elements carry the ground water pore pressure on the soil skeleton
-when the `groundflow_pressure` dof is active (coupled materi + groundflow
-models). The total stress is
-
+## Syntax
 ```
-total stress = effective stress + factor * p_total,   p_total = h - rho*g*z
+group_type <group> -materi -groundflow
+group_type <group> -materi
 ```
 
-(`factor` = `groundflow_pressure_factor`, `h` the `pres` dof).
-
-- A continuum element adds the pore pressure only when the `group_type` of
-  its group holds `-groundflow` (manual: "This will only be done for
-  isoparametric finite elements which have groundflow data specified"). A
-  `-materi` group without `-groundflow` carries the effective stress only,
-  also next to groundflow groups.
-- An interface group with both `-materi` and `-groundflow` loads its faces
-  with the pore pressure of each facing node pair (the mean of the total
-  pressures of the two nodes), whether the interface is open or closed. The
-  pressure pushes the faces apart; the interface stress output
-  (`element_interface_intpnt_stress`) stays the contact stress `kn * u`.
-  On an opened interface `group_interface_groundflow_total_pressure_tension`
-  may replace it by a larger static pressure.
-- An interface group without `-groundflow`, or without `-materi`, gets no
-  face pressure.
-
-## Usage
-
-No record of its own: the behaviour follows from `group_type`.
-
-```
-groundflow_pressure
-...
-group_type 0  -materi -groundflow      (soil: pore pressure on the skeleton)
-group_type 1  -materi                  (concrete: effective stress only)
-group_type 10 -materi -groundflow      (interface loaded by the water)
-group_interface 10 -yes
-```
+## Parameters
+| Parameter | Meaning |
+|---|---|
+| `group` | Integer element-group index. |
+| `-materi -groundflow` | Adds the calculated pore pressure to the material stress and, for an interface, to its facing nodes. |
+| `-materi` | Uses effective material stress without adding groundflow pressure. |
 
 ## Example
+```tochnog
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_stress
+groundflow_velocity
+groundflow_pressure
+end_initia
+node 1 0 0
+node 2 1 0
+node 3 0 1
+node 4 1 1
+element 1 -quad4 1 2 3 4
+group_type 0 -groundflow -materi
+group_groundflow_capacity 0 1
+group_groundflow_permeability 0 0.1 0.1
+group_materi_elasti_young 0 1
+group_materi_memory 0 -updated_linear
+bounda_dof 0 -ra 1 3 -ra -velx
+bounda_dof 1 -ra 2 4 -ra -velx
+bounda_dof 2 -ra 1 2 3 4 -ra -vely
+bounda_dof 3 -ra 1 2 -ra -pres
+bounda_time 0 0 -1 1 -1
+bounda_time 1 0 1 1 1
+bounda_time 2 0 0 1 0
+bounda_time 3 0 0 1 0
+groundflow_consolidation_apply -yes
+inertia_apply -yes
+mesh -fixed_in_space -fixed_in_space
+control_timestep 0 1 1
+options_processors 1
+end_data
+```
+The single group has both types, so its mechanical stress includes the groundflow pressure contribution.
 
-`validation-suite/test-2026/groundflow_pore_pressure_groups1.dat`: six
-interface + block columns (no pore pressure anywhere; water in the
-interface only; different heads on the two sides; closed interface; water
-in both; water in the block only), targets = the Professional.
+## Notes
+The pressure contribution uses `p_total = pres - rho*g_vert*z`, interpolated from nodal values, multiplied by `groundflow_pressure_factor` and the group filling factor. Interface groups require both `-materi` and `-groundflow` for face pressure. `materi.cc` `materi_pore_pressure_nodal()` and the material stress assembly implement the rule; `interface.cc` handles interface faces.
 
 ## Differences with the Professional version
-
-- None known: rule measured on the Professional 02-08-2026
-  (GF-PORE-PRESSURE-GROUPS, 2026-12-05). Before, the GNU added the pore
-  pressure in every `-materi` group and never on interface faces.
-- The Professional stops on a `-groundflow` group without any
-  `group_groundflow_*` data ("Error, no GROUP_GROUNDFLOW_* data detected for
-  group"); the GNU runs it.
+[GF-GROUP-NO-DATA](../DIVERGENCES-PROFESSIONAL.md) records that GNU Tochnog accepts a `-groundflow` group without `group_groundflow_*` data, while the Professional stops.
