@@ -144,3 +144,6 @@ odd/factory/w11-team-e.md
 - WE5: no file outside the allowed surfaces changes, and the docs gate passes.
 
 ## Log
+
+- coder 2026-12-25 19:46 commit 5751cc09: progress, slice 1 (pages 1-10) rewritten and committed; `check_pages.py --strict`: 0 errors; `run_examples.py`: 10 run, 0 failed; `check_pro_overlap.py`: 0 shared runs. Corrected the heat-edge `_node` semantics to per-node filtering and documented `control_groundflow_seepage_apply` as parsed but not consumed. The remaining 55 pages are pending.
+  STATUS: done
