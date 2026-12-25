@@ -1,110 +1,153 @@
 # group_materi_plasti_cap1
 
+Cap plasticity model for high-pressure compaction of granular materials.
+
+**Status:** complete
+
 ## Description
 
-`group_materi_plasti_cap1` (manual Professional 6.691) is the first cap
-model of the Professional version for **permanent plastic deformations
-under high pressures in granular materials**. It is intended to be used
-**in combination with shear plasticity models** (Drucker-Prager,
-Mohr-Coulomb, ...): the standard driver evaluates all plastic laws at
-each integration point and activates the one with the **largest yield
-function value**, so the cap limits the mean pressure p while the shear
-law governs the deviatoric strength.
+`group_materi_plasti_cap1` adds a cap yield surface to an element group. It limits the mean
+pressure while a shear plasticity law of the same group (for example
+[group_materi_plasti_druckprag](group_materi_plasti_druckprag.md) or
+[group_materi_plasti_mohr_coul](group_materi_plasti_mohr_coul.md)) limits the deviatoric stress. The
+plastic driver evaluates every plastic law of the group and activates the law with the largest yield
+function value.
 
-The cap surface in the (p, q) plane is
-
-```
-f = q^2/M^2 + p*(p* - p*c) = 0
-p*  = p + c*cot(phi)
-p*c = pc + c*cot(phi)
-```
-
-with `p = -(sig11+sig22+sig33)/3` (positive in compression),
-`q = sqrt(0.5*[(s11-s22)^2 + (s22-s33)^2 + (s33-s11)^2] + 3*(s12^2 +
-s23^2 + s31^2))`, `phi` the Coulomb friction angle (radians), `c` the
-cohesion and `pc` the history variable of the model (an ellipsoid/tear
-shape in the p-q plane that translates along the p axis as pc hardens).
-The flow rule is associative (`f_flow = f_yield`); the flow direction is
-provided by the standard driver via central finite differences.
-
-## Uso
-
-In the data part, on the material group, together with the shear
-plasticity laws (optional):
+With `p` the mean stress positive in compression, `q` the deviatoric stress invariant, `c` the
+cohesion, `phi` the friction angle in radians and `pc` the cap pressure of the history variable, the
+cap surface is
 
 ```
-group_materi_plasti_cap1 0
-                        0.5    ( phi, radians )
-                        10.    ( c )
-                        1.2    ( M, tangent of the Critical State Line )
-                        0.2    ( lambda_star, compression index )
-                        0.02   ( kappa_star, swelling index )
-                        833.3  ( K_ref, bulk modulus at p_ref )
-                        100.   ( p_ref )
-                        0.     ( m, exponent of the hardening law )
+f = q^2 / M^2 + p_star * (p_star - pc_star)
+p_star  = p  + c*cot(phi)
+pc_star = pc + c*cot(phi)
 ```
 
-The history variable `pc` (printed as `c1his = -pc`, as the
-Professional) comes from the initialization option
-[`materi_plasti_cap1_history`](materi_plasti_cap1_history.md) and its
-initial value is given via `node_dof` (see that page for the exact
-record layout). Without the initia the data check fails.
+The flow rule is associative (`f_flow = f_yield`); the plastic flow direction is computed by the
+standard driver with central differences of the yield function.
 
-## Parámetros
-
-| # | Parameter | Meaning |
-|---|-----------|---------|
-| 1 | `phi` | Coulomb friction angle (radians) |
-| 2 | `c` | Cohesion |
-| 3 | `M` | Tangent of the Critical State Line (typically `M = 6*sin(phi)/(3 - sin(phi))`, but it is READ from the record, not computed) |
-| 4 | `lambda_star` | Compression index (e.g. 0.15) |
-| 5 | `kappa_star` | Swelling index (e.g. 0.03) |
-| 6 | `K_ref` | Bulk modulus at the stress `p_ref` (typically `E_ref/(3(1-2*nu))`) |
-| 7 | `p_ref` | Reference pressure of the hardening law |
-| 8 | `m` | Exponent of the hardening law (e.g. 0.6; m = 0 gives linear hardening) |
-
-Hardening (manual theory cap1, rate form):
+The cap pressure `pc` is carried by the scalar history variable of
+[materi_plasti_cap1_history](materi_plasti_cap1_history.md), dof name `c1his`. The stored value is
+`c1his = -pc <= 0` and the initial value is read without regard to its sign. The cap hardens with
+the plastic volumetric compression of the step:
 
 ```
-eps_p_cv_dot = (lambda_star/kappa_star - 1)/K_ref * (p_ref/p*c)^m * pc_dot
+deps_p_cv = max(0, -trace(inc_epp))
+new_pc = old_pc + deps_p_cv * K_ref / (lambda_star/kappa_star - 1)
+                    * ((old_pc + c*cot(phi)) / p_ref)^m
 ```
 
-i.e. the cap plastic volumetric strain rate drives the history variable
-`pc`; `pc` only grows while the cap produces volumetric plastic
-compression and stays constant during unloading/reloading.
+The increment is clamped at zero, so unloading and dilation do not reduce `pc`. The update is
+applied when `lambda_star > kappa_star`, `K_ref > 0` and `p_ref > 0`.
 
-## Validation
+## Syntax
 
-- `mcap1.dat` (registered in `scripts/build_safe.sh`): single hex8,
-  isotropic compression, `phi = 0.5 rad`, `c = 10`, `M = 1.2`,
-  `lambda* = 0.2`, `kappa* = 0.02`, `K_ref = 833.3`, `p_ref = 100`,
-  `m = 0`, `pc_0 = 100`. The cap activates at `p = pc = 100`, hardens to
-  `pc = 110.0` after 20 plastic steps (discrete fixed point
-  `dpc = (5.0 - dpc)/9 -> 0.5/step`) and the 5-step elastic unload ends
-  at `sigxx = -84.9996` (analytic `-85.0`, error 0.0005%).
-- `mcap1_elast.dat`: elastic twin without the cap -> `sigxx = -175.0000`
-  (exact) — discriminates surface AND hardening.
-- `mcap1_comb.dat`: cap1 + druck_prag (phi 30 deg, c 10). On the
-  isotropic path `f_dp < 0` always, so cap1 dominates (max-f selection)
-  and the response is identical to `mcap1`.
+```
+group_materi_plasti_cap1 index c phi M lambda_star kappa_star K_ref p_ref m
+```
 
-## Notas
+The record has eight floating-point values after the element-group index. The initialization part
+must contain `materi_stress`, `materi_strain_plasti` and
+`materi_plasti_cap1_history` (`check.cc` `check()`). The initial `pc` is given in the `node_dof`
+records and reaches the integration points with `global_element_dof_from_node_dof -yes`.
 
-- `phi` must be in the open interval (0, pi/2): `cot(phi)` diverges at
-  `phi = 0` (the manual expects `phi > 0`); both `sin(phi) = 0` and
-  `cos(phi) = 0` raise a data error.
-- `M != 0` is required.
-- The hardening update uses the **trace of the plastic strain increment
-  of the step** (clamped to >= 0, i.e. only compression hardens). When
-  combined with shear plasticity, the volumetric plastic strain of the
-  shear mechanism also contributes to the trace — for an exact cap-only
-  hardening the cap should be the dominant mechanism in compression
-  (see the developer manual for the design decision).
+## Parameters
+
+| Parameter | Meaning |
+|---|---|
+| `index` | Integer element-group index. |
+| `c` | Cohesion. |
+| `phi` | Coulomb friction angle in radians; `sin(phi)` and `cos(phi)` must not be zero. |
+| `M` | Slope of the critical state line; read from the record and never computed from `phi`. `M` must not be zero. |
+| `lambda_star` | Compression index of the hardening law. |
+| `kappa_star` | Swelling index of the hardening law; `lambda_star` must be larger. |
+| `K_ref` | Bulk modulus of the hardening law at the reference pressure `p_ref`. |
+| `p_ref` | Reference pressure of the hardening law. |
+| `m` | Exponent of the hardening law; `m = 0` gives linear hardening. |
+
+## Example
+
+A single hex8 in isotropic compression, with `E = 1000`, `poisson = 0.3`, `c = 10`, `phi = 0.5`
+radians, `M = 1.2`, `lambda_star = 0.2`, `kappa_star = 0.02`, `K_ref = 833.3`, `p_ref = 100` and
+`m = 0`. The initial cap pressure `pc = 100` is given in the `node_dof` records with
+`global_element_dof_from_node_dof -yes`. The targets check the final stress and the stored history
+variable `c1his = -214.996`.
+
+```tochnog
+echo -no
+number_of_space_dimensions 3
+materi_velocity
+materi_stress
+materi_strain_total
+materi_strain_plasti
+materi_plasti_cap1_history
+end_initia
+node 1 0 0 0
+node 2 1 0 0
+node 3 0 1 0
+node 4 1 1 0
+node 5 0 0 1
+node 6 1 0 1
+node 7 0 1 1
+node 8 1 1 1
+element 1 -hex8 1 2 3 4 5 6 7 8
+bounda_dof 0 -ra 1 3 5 7 -ra -velx
+bounda_dof 1 -ra 1 2 5 6 -ra -vely
+bounda_dof 2 -ra 1 2 3 4 -ra -velz
+bounda_dof 3 -ra 2 4 6 8 -ra -velx
+bounda_time 3 0. -0.05 10. -0.05
+bounda_dof 4 -ra 3 4 7 8 -ra -vely
+bounda_time 4 0. -0.05 10. -0.05
+bounda_dof 5 -ra 5 6 7 8 -ra -velz
+bounda_time 5 0. -0.05 10. -0.05
+group_type 0 -materi
+group_materi_elasti_young 0 1000
+group_materi_elasti_poisson 0 0.3
+group_materi_memory 0 -updated_linear
+group_materi_plasti_cap1 0 10 0.5 1.2 0.2 0.02 833.3 100 0
+node_dof -ra 1 2 3 4 5 6 7 8 -ra 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 100
+global_element_dof_from_node_dof -yes
+control_timestep 0 1. 10.
+control_timestep_iterations 0 8
+target_item 0 -node_dof 8 -sigxx
+target_value 0 -214.996 1.e-3
+target_item 1 -node_dof 8 -c1his
+target_value 1 -214.996 1.e-3
+end_data
+```
+
+## Notes
+
+- `db_records.cc` `db_records_initialize()` defines the record with eight floating-point values
+  after the group index. `plasti.cc` `plasti_rule()` reads `c` from the first value, `phi` from the
+  second and `M` from the third; `stress.cc` `set_stress()` reads `lambda_star`, `kappa_star`,
+  `K_ref`, `p_ref` and `m` from the remaining five for the hardening update.
+- `plasti_rule()` stops the run on invalid parameters: `cos(phi) == 0` or `sin(phi) == 0` and
+  `M == 0` are data errors on `group_materi_plasti_cap1`. Without `materi_plasti_cap1_history` the
+  law prints `Error: GROUP_MATERI_PLASTI_CAP1 needs initia 'materi_plasti_cap1_history'` and stops.
+- `materi_plasti_cap1_history` is kept per integration point; the value printed at the nodes is a
+  recovery of the integration-point values. The stored nodal value is `-pc` after every step.
+- The hardening increment uses the trace of the plastic strain increment of the whole group. When a
+  shear law is also active, its volumetric plastic strain enters the same trace.
+- The optional dof of `materi_strain_plasti_cap` receives the plastic strain of the cap law in
+  element groups with a cap record; see [materi_strain_plasti_cap](materi_strain_plasti_cap.md).
+- The yield rule of `plasti_rule()` and the hardening of `set_stress()` both read the stored `c1his`
+  dof. The initial value is read without regard to its sign and the nodal value written after a
+  step is `-pc`.
 
 ## Differences with the Professional version
 
-- **Hardening lag** (C68b, class D, owner decision 2026-11-28): the
-  Professional 02-08-2026 updates the cap one step late (the stress is
-  returned to the start-of-step cap), a first-order time-step error;
-  GNU hardens implicitly. Details and numbers in
-  [materi_plasti_cap1_history](materi_plasti_cap1_history.md).
+- [Timing of the cap hardening in the time step](../DIVERGENCES-PROFESSIONAL.md): this program
+  updates `pc` with the plastic volume strain of the same step, so the stress stays on the current
+  cap and the result does not depend on the time step. The reference Professional binary returns
+  the stress to the start-of-step cap and updates `c1his` afterwards, which makes its result depend
+  on the time step.
+
+## See also
+
+- [materi_plasti_cap1_history](materi_plasti_cap1_history.md)
+- [materi_strain_plasti_cap](materi_strain_plasti_cap.md)
+- [group_materi_plasti_cap2](group_materi_plasti_cap2.md)
+- [group_materi_plasti_druckprag](group_materi_plasti_druckprag.md)
+- [group_materi_plasti_mohr_coul](group_materi_plasti_mohr_coul.md)
+- [global_element_dof_from_node_dof](global_element_dof_from_node_dof.md)

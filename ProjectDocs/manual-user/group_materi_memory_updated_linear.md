@@ -1,81 +1,121 @@
-# group_materi_memory -updated_linear
+# group_materi_memory_updated_linear
+
+Updated Lagrange memory with linear engineering strains.
+
+**Status:** complete
 
 ## Description
 
-`group_materi_memory -updated_linear` (manual Professional 6.685) is
-the updated Lagrange formulation with LINEAR strains (small deformation
-theory on the current configuration). The GNU treated it as an unknown
-memory type (the corpus hypoplasticity tests, e.g. hypo7/8, use it).
+`group_materi_memory -updated_linear` is a small-deformation updated Lagrange formulation. The
+strain increment of a step is the linear engineering strain of the incremental deformation tensor,
+built from the velocity gradient on the current geometry. The stress is the previous stress plus the
+extra stress of that increment and is not rotated; rigid-body rotations are neglected.
 
-| Memory | Kinematics |
-|--------|-----------|
-| `-updated` | updated Lagrange, rate-of-deformation strains |
-| `-updated_linear` | updated Lagrange, LINEAR engineering strains (small deformations) |
-| `-total_linear` | total Lagrange, linear strains |
-| `-total` | total Lagrange, finite strains |
+`-updated_linear` is the default memory of a group without a `group_materi_memory` record when
+`materi_displacement` is absent; see
+[group_materi_memory_default](group_materi_memory_default.md).
 
-`-updated_linear` is also the DEFAULT memory when a group has no
-`group_materi_memory` record (since 2026-10-04, as the Professional); see
-[group_materi_memory_default](group_materi_memory_default.md); with
-`materi_displacement` the default is `-total_linear` instead (F3).
+| Memory | Kinematics | Strain measure |
+|---|---|---|
+| `-updated_linear` | updated Lagrange | linear engineering strain of the increment |
+| `-updated_area` | updated Lagrange | same as `-updated_linear` here |
+| `-updated` | updated Lagrange | rate-of-deformation, polar rotation of the stress |
+| `-total_linear` | total Lagrange | linear engineering strain from time 0 |
+| `-total` | total Lagrange | finite strain, polar rotation |
 
-## Usage
+## Syntax
 
 ```
-group_type            0  -materi
-group_materi_memory   0  -updated_linear
+group_materi_memory index -updated_linear
+```
+
+The record holds one integer value; `index` is the element-group index.
+
+## Parameters
+
+| Parameter | Meaning |
+|---|---|
+| `index` | Integer element-group index. |
+| `-updated_linear` | Selects this memory for the group. |
+
+There is no default value of this record; without it the group uses the default memory described on
+[group_materi_memory_default](group_materi_memory_default.md).
+
+## Example
+
+A single quad4 in simple shear to `gamma = 1` with `E = 1` and `poisson = 0`. No rotation is
+applied, so the targets check `sigxy = 0.5` and `sigxx = sigyy = 0` at the last step.
+
+```tochnog
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_velocity_integrated
+materi_stress
+end_initia
+node 1 0 0
+node 2 1 0
+node 3 0 1
+node 4 1 1
+element 1 -quad4 1 2 3 4
+group_type 0 -materi
+group_materi_elasti_young 0 1.0
+group_materi_elasti_poisson 0 0.0
+group_materi_memory 0 -updated_linear
+bounda_dof 0 -ra 1 2 -ra -velx
+bounda_dof 1 -ra 3 4 -ra -velx
+bounda_dof 2 -ra 1 2 3 4 -ra -vely
+bounda_time 1 0. 1. 1. 1.
+control_timestep 0 0.01 1.
+control_timestep_iterations 0 20
+target_item 0 -node_dof 4 -sigxy
+target_value 0 0.5 1.e-6
+target_item 1 -node_dof 4 -sigxx
+target_value 1 0. 1.e-6
+target_item 2 -node_dof 4 -sigyy
+target_value 2 0. 1.e-6
+end_data
 ```
 
 ## Notes
 
-- Rigid body rotations are neglected: the extra stresses are added to the
-  previous stresses and the result is NOT rotated (manual Professional
-  2.2.1). Until 2026-09-29 the GNU rotated the stress by the incremental
-  rotation, which gave wrong stresses in shear (simple shear gamma = 1 with
-  Drucker-Prager c = 0.1: sigxy 0.0693 instead of 0.11547, spurious
-  sigxx/sigyy +-0.0924). Now identical to the Professional.
-- `group_materi_elasti_compressibility` adds `tr(incremental elastic
-  strain)/compressibility` per step. Until 2026-09-29 the GNU added the
-  TOTAL strain every step unless `materi_strain_elasti` was initialized
-  (two bars in series: -0.01 instead of the analytic -0.005).
-- The rotation handling equals `-updated_without_rotation`; the strain
-  measure (linear engineering strains) and the compressibility block equal
-  `-total_linear`.
-- The strain increment is the linear engineering strain of the velocity
-  gradient on the CURRENT geometry (manual Professional 2.2.1). With the
-  default `-fixed_in_space` mesh the geometry does not move, so the
-  accumulated total is the engineering strain (`eptyy = -0.3` for a 30%
-  compression, hypo7/8/9). With an explicit `mesh -follow_material` the
-  increments are summed on the moving geometry (bar stretched by 50%:
-  0.407136, as the Professional).
-- Until F3 (2026-10-07) the GNU built the increment of an explicit
-  `-updated_linear` on the reference geometry (`node_start_refined`) to
-  emulate a fixed mesh under the old GNU `-follow_material` default; that
-  path was removed when the default mesh became `-fixed_in_space`.
-- Self-checking inputs: `validation-suite/test-2026/materi_memory_updated_linear_current1.dat`
-  (bar, sigxx 0.407136) and `materi_memory_updated_linear_current2.dat`
-  (column, 100 steps, node 3 velix 0.52093 within 1.e-3).
+- `materi.cc` `set_deften_etc()` builds `inc_deften = I + grad(v)*dt` with the velocity gradient on
+  the current geometry for every memory option, takes the linear engineering strain
+  `0.5*(inc_deften + inc_deften^T) - I` as the increment and adds it to the accumulated strain.
+  `materi.cc` `materi()` adds the extra stress to the previous stress without rotating it.
+- `group_materi_elasti_compressibility` adds `tr(inc_epe) / compressibility` per step
+  (`stress.cc` `set_stress()`).
+- Any `group_materi_memory` record requires `materi_stress` in the initialization part for
+  `check.cc` `check()`.
+- With `materi_displacement` in the initialization part the combination is accepted and one warning
+  is printed (`check.cc` `check_updated_linear_displacement()`); the velocity, stress and strain are
+  the same as without the displacement dof.
+- Tendons with this memory keep their direction unrotated (`tendon.cc`).
+- On the default mesh the geometry does not move, so a prescribed 30 % compression accumulates the
+  engineering strain `-0.3`. With an explicit `mesh -follow_material` the increments are summed on
+  the moving geometry.
 
 ## Differences with the Professional version
 
-- **explicit `-updated_linear` on a `mesh -follow_material`** (C19):
-  RESOLVED in F3 (2026-10-07). The increment is built on the current
-  geometry, as the Professional (bar +50%: 0.407136 in both).
-- **`-updated_linear` together with `materi_displacement`** (deliberate
-  divergence F3-ULDISP, class A, owner 2026-11-25). The Professional
-  02-08-2026 stops with "materi_displacement should not be initialised"
-  (unless `check_error -no`). The GNU accepts the combination and prints
-  one warning ("Warning: group_materi_memory -updated_linear with
-  materi_displacement is accepted by Tochnog GNU (the Professional rejects
-  it); remove materi_displacement for Professional-compatible input.").
-  Criterion: the results are the same as without the displacement dof
-  (velocity, stress, strain; hex8 cube, 1 and 4 steps), which only adds
-  the accumulated displacement. Test
-  `test-2026/materi_updated_linear_displacement1`. Index:
-  [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
-- **explicit `-follow_material`: in-step geometry** (known difference).
-  GNU builds the increment on the END-of-step geometry, the Professional
-  on the START-of-step geometry: 2-quad4 column sheared by 1, node 3, one
-  step GNU 0.47222 / Pro 0.5, 100 steps GNU 0.52048 / Pro 0.52093.
-  Status: Open, LOW. Index:
-  [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
+- [`-updated_linear` together with `materi_displacement`](../DIVERGENCES-PROFESSIONAL.md): this
+  program accepts the combination and prints one warning, because the Professional rejects a valid
+  input. The results equal the run without the displacement dof; remove `materi_displacement` for
+  Professional-compatible input.
+- [In-step geometry of an explicit `mesh -follow_material` step](../DIVERGENCES-PROFESSIONAL.md):
+  this program builds the strain increment of a step on the end-of-step geometry, the Professional
+  on the start-of-step geometry. The difference vanishes with small steps and does not occur on the
+  default fixed mesh.
+
+## See also
+
+- [group_materi_memory_default](group_materi_memory_default.md)
+- [group_materi_memory_updated_area](group_materi_memory_updated_area.md)
+- [group_materi_memory_updated_jaumann](group_materi_memory_updated_jaumann.md)
+- [group_materi_memory_total_linear](group_materi_memory_total_linear.md)
+- [mesh](mesh.md)
+
+## History
+
+The stress of `-updated_linear` is no longer rotated by the incremental rotation and the
+compressibility increment uses the incremental strain; the strain increment is built on the current
+geometry also for an explicit record.
