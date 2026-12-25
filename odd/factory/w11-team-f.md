@@ -240,3 +240,39 @@ odd/factory/w11-team-f.md
     memory is `-total_linear`.
   STATUS: done
 - 2026-12-25 20:50 (orchestrator): coder r1 reviewed (72 of 72 pages). Docs gate w11-team-f-q1: GATE PASS (strict 0 errors, 72 examples 0 failed, pro-overlap 0). Report ~/dev/tochnog-factory/reports/w11-team-f-q1.txt. Tester round 1 launched.
+- tester 2026-12-25 21:18 commit 8691fcaf: reviewed `git diff bcc86f43..fe91d3cf` for all 72 pages against the unit,
+  style guide, `db_records.cc`, the named reading routines and `ProjectDocs/DIVERGENCES-PROFESSIONAL.md`. Three
+  independent read-only source audits covered pages 1-24, 25-48 and 49-72; I confirmed their findings against
+  the source before editing. Corrected 25 pages in `8691fcaf`: surface indexing, GiD naming and the ellipsoid
+  variation limit in `control_safety_slip`; automatic-step history omission, the `check()` name and the timestep
+  floor; maximum/minimum error attribution; end-of-step timing in the `data_family` example; derivative handling
+  of ordinary prescribed and empty-group dofs; the default dependency method; `-maximal` convection stabilization;
+  the fixed length of `control_reset_value_constant`; indexed type-error lines; input handling of
+  `dof_element_dof`; the `materi_stress` requirement of selective reduced integration; `group_time_fill` readers;
+  accepted `group_dof_initial_specific_value` counts; the empty-group qualification for mesh exclusions; output
+  wording and the PARDISO guard; CSR output wording; `OPTIONS_MESH` readers; step-counter reset/update rules;
+  `target_item` INTEGER support; the required `tochnog_version` index; `TN_SKIP_SUITE` versus `TN_SKIP_UNIT`; and
+  the right endpoint of `volume_factor_x`. `refine_locally_bar2` is now partial: `refine_locally()` in
+  `refine_l.cc` admits `-bar3` in its initial shape check but duplicates the `-bar2` side-list branch and has no
+  `-bar3` branch, so `-bar3` falls to the `-tet10` assert/branch. This is a source defect reported here, not a
+  documentation feature; no code change is allowed in this unit.
+  - WF1: PASS. My `python3 scripts/docs/check_pages.py --strict <72 pages>` after the fixes printed `pages: 72
+    checked, 0 errors`. A separate structural readback checked canonical order and required sections, one
+    `tochnog` block per page, a valid Status line, final optional History and strict UTF-8: 72 pages, 0 issues.
+  - WF2: PASS after `8691fcaf`. Every page received source-backed review; the 25 pages with confirmed semantic
+    defects were corrected and re-read. The review included metadata/defaults, reading routines and all cited
+    Professional-difference ids. No source file was edited.
+  - WF3: PASS. My `python3 scripts/docs/run_examples.py <72 pages>` after the fixes printed `examples: 72 run, 0
+    failed` (exit 0), including the corrected `data_family` gate of 0.15.
+  - WF4: PASS. My `python3 scripts/docs/check_pro_overlap.py <72 pages>` after the fixes printed `pro-overlap:
+    72 checked, 0 with shared prose`.
+  - WF5: PASS for scope and the latest orchestrator gate. `git diff --name-only bcc86f43..HEAD` before this Log
+    commit listed exactly 73 allowed paths (72 pages plus this team file), and `git diff --check` passed. The
+    latest gate report `~/dev/tochnog-factory/reports/w11-team-f-q1.txt` records GATE PASS on `fe91d3cf` (strict
+    0, examples 0 failed, overlap 0). The three post-fix checks above were run directly by me. The orchestrator's
+    post-tester full docs gate on the new HEAD is still pending, as required by the role protocol; I did not run
+    `scripts/factory/gate.sh` or `scripts/factory/docs_gate.sh`.
+  - Native assessment of the uncommitted correction diff: passive (`non_executable_only`), reviewDue false;
+    parent structural readback completed. No failed checks remain. The only pending check is the orchestrator's
+    post-tester gate described in WF5.
+  STATUS: done
