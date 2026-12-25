@@ -1,86 +1,69 @@
 # control_mesh_cut_geometry
 
+Deletes elements inside a geometry and replaces their action on the remaining mesh by equivalent nodal forces.
+
+**Status:** complete
+
 ## Description
 
-`control_mesh_cut_geometry` cuts away the part of the mesh that lies
-inside a geometry and substitutes the removed part by its nodal forces:
-the elements whose nodes all lie within the geometry are deleted (with
-the nodes that end up attached to no remaining element) and the force
-the removed elements exerted on the surviving boundary nodes is stored
-as a permanent external nodal load (`node_force`). The remaining mesh
-keeps the exact equilibrium it had at the moment of the cut — the
-standard excavation technique (e.g. an open-pit or a tunnel: first
-compute the state of the full model, then remove the excavated part and
-let the equivalent nodal forces of the removed material act on the new
-boundary).
+This record is intended for excavation and similar operations after a stress state has been calculated. An element is cut only when all its nodes lie inside the selected geometry. Unused nodes are removed. The forces transferred to the remaining boundary are stored in `node_force`, so no separate load record is required.
 
-The companion record `control_mesh_cut_node_force` (the Professional
-manual writes `control_mesh_cut_force`; both names are accepted) selects
-per space direction whether the nodal force of the cut-away mesh is
-applied to the remaining mesh (`-yes`, the default) or not (`-no`).
-In 2D write two switches, in 3D three.
-
-See `mesh_cut_1.dat` and `mesh_cut_2.dat` in the test distribution, and
-`earthquake_2.dat` (dynamic analyses: cutting away the parts of the
-model that are no longer needed saves computing time in calculations
-with many timesteps).
-
-## Usage
+## Syntax
 
 ```
-control_mesh_cut_geometry <index> -<geometry_item> <geometry_index>
-control_mesh_cut_node_force <index> [-yes | -no] [-yes | -no] [-yes | -no]
+control_mesh_cut_geometry index geometry_entity geometry_index
+control_mesh_cut_node_force index switch_0 [switch_1 [switch_2]]
 ```
 
-The geometry item is the entity whose interior is removed (points,
-lines, circles, quadrilaterals, bricks, ... — the same geometry records
-used by `control_mesh_delete_geometry`). Named geometry items defined
-with `start_define`/`end_define` expand to the same syntax.
+The second record is optional. It has one switch per space dimension.
 
 ## Parameters
 
 | Parameter | Meaning |
-|-----------|---------|
-| `index` | Control item index. The cut is performed when this index becomes active (between the timestep blocks, or on the timestep with the same index). |
-| `-<geometry_item> <geometry_index>` | The geometry that bounds the cut-away part. |
-| switches | `control_mesh_cut_node_force`: per direction, whether the nodal force of the cut-away mesh is applied to the remaining mesh (`-yes`) or not (`-no`). Missing record: all directions applied. |
+|---|---|
+| `index` | Integer control index at which the cut is performed. |
+| `geometry_entity` | Geometry record name, written with a leading hyphen, such as `-geometry_line` or `-geometry_quadrilateral`. |
+| `geometry_index` | Integer index of the geometry that encloses the removed material. |
+| `switch_n` | `-yes` applies the calculated force component in that direction; `-no` suppresses it. |
+
+If `control_mesh_cut_node_force` is absent, every direction defaults to `-yes`.
 
 ## Example
 
-A bar fixed at the left edge is elongated by pulling the right edge;
-then the right half is cut away and the left half must remain in
-equilibrium (1D, `mesh_cut_1.dat`):
+Stretch a two-element bar and then cut away its right half.
 
+```tochnog
+echo -no
+number_of_space_dimensions 1
+materi_velocity
+materi_displacement
+materi_stress
+end_initia
+geometry_point 1 0. 1.e-6
+geometry_point 2 1. 1.e-6
+geometry_line 3 0.5 1. 1.e-4
+group_type 0 -materi
+group_materi_memory 0 -total_linear
+group_materi_elasti_young 0 1.
+bounda_dof 10 -geometry_point 1 -disx
+bounda_time 10 0.
+bounda_dof 20 -geometry_point 2 -disx
+bounda_time 20 0. 0. 1. 1. 1.e8 1.
+control_mesh_macro 10 -bar 0 2
+control_mesh_macro_parameters 10 0. 1.
+control_timestep 20 0.1 0.2
+control_mesh_cut_geometry 30 -geometry_line 3
+control_mesh_cut_node_force 30 -yes
+control_timestep 40 0.1 0.1
+end_data
 ```
-bounda_dof    10  -left_edge -disx
-bounda_dof    20  -right_edge -disx
 
-control_timestep              20  1.e-1 2
+The right element is removed. Its former action on the surviving element is represented by `node_force` at the cut boundary.
 
-control_mesh_cut_geometry     30  -right_half
-control_mesh_cut_node_force   30  -yes
+## Notes
 
-control_timestep              40  1.e-1 1
-```
-
-After the cut (control index 30, at the end of the loading block) the
-elements of the right half are removed and the substituted nodal force
-keeps the remaining bar stretched: the stress at a post point of the
-left half stays at its pre-cut value.
+The force calculation requires `materi_stress` and integration-point stresses. The supported elements are the tensor-product families used by `mesh_cut()`; unsupported element types, axisymmetric groups and `-quad6` interface elements are rejected. An interface element of another type, such as the `-quad4` of a converted `-bar2`, is cut as a continuum element. The records are defined in `db_records.cc`; `mesh_cut()` in `delete.cc` performs the operation.
 
 ## Differences with the Professional version
 
-- The nodal-force substitution is computed from the element
-  integration-point stresses (`ELEMENT_INTPNT_DOF`), which requires
-  `materi_stress` in the `initia` section and the default
-  `options_element_dof -yes`. The supported elements are the
-  tensor-product isoparametric family: `-bar2`/`-bar3` (1D),
-  `-quad4`/`-quad9` (2D), `-hex8`/`-hex27` (3D). Other element types in
-  the cut geometry abort with a clear message (no deletion without the
-  equilibrium substitution). Axisymmetric groups are not supported by
-  the cut integration.
-- The substituted `node_force` is stored with the sign of the external
-  load it applies, as the Professional (mesh_cut_1: `node_force 6` = +1
-  in both). Before 2026-10-06 (BACKLOG C28) the GNU stored the negated
-  value to compensate its reversed `node_force` consumption; the
-  equilibrium after the cut was already identical.
+None known.

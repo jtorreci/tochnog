@@ -1,80 +1,94 @@
-# mrange and mstring
+# mrange
+
+Maximum length of a range in the data part, given in the initialization part.
+
+**Status:** complete
 
 ## Description
 
-Two initialization-part limits (manual Professional 4.55 / 4.56):
+`mrange` sets the largest number of numbers that a range `-ra ... -ra` may hold. It is an initialization keyword, not a data record: it belongs to the initialization part, where it is read by `input()` in `input.cc`, and the database repeats it as an initialization record.
 
-- `mrange maximum_range_length`: the maximum length of a range
-  `-ra ... -ra` in the data part. A longer range stops the program with
-  `Error: mrange exceeded.` / `Increase it in the initialisation part.`
-  (the Professional message).
-- `mstring maximum_number_of_strings`: the maximum number of strings in a
-  `start_define ... end_define` block. More strings stop the program with
-  `Error: maximal number of strings is N` / `Else, increase mstring in
-  the initialisation part.`
+The keyword is useful in two ways. A small value catches a typing error in a range at once, because a range that expands to more numbers than expected stops the run with `Error: mrange exceeded.` A value that states the size an input needs documents and protects the intended ranges of the model.
 
-They are useful to catch a wrong range or define early (a small limit), or
-to state the size an input needs.
+Without `mrange` the compiled limit `MRANGE` applies, which is 500000 (`tochnog.h`).
 
-## Usage
+## Syntax
 
 ```
 echo -no
 number_of_space_dimensions 2
-...
 mrange 1000
-mstring 50
 end_initia
 ```
 
-Both go anywhere in the initialization part after
-`number_of_space_dimensions` (`echo` first and `number_of_space_dimensions`
-second stay mandatory). The value is an integer larger than 0.
+## Parameters
 
-Counting (measured on the Professional 02-08-2026, the same in the GNU):
+| Parameter | Meaning |
+|---|---|
+| value | Integer larger than 0 and at most `MRANGE` (500000). Default `MRANGE`. |
 
-- a value range (a list in the values of a record, such as the nodes of
-  `bounda_dof 0 -ra 1 2 3 4 -ra -velx`) counts its EXPANDED length when it
-  is used: 4 here; `-ra -from 1 -to 4 -ra` also 4, but
-  `-ra -from 4 -to 8 -step 4 -ra` only 2 (since 2026-12-08, C95; before,
-  the GNU counted the words at input). A range in the values of
-  `geometry_set` is not checked; a plain node list
-  (`bounda_dof 1 4 5 6 7 8 -velx`, every listed node prescribed) is not
-  checked either;
-- an index range (`group_materi_elasti_young -ra 0 1 2 -ra 1000`) counts
-  its words plus the two `-ra` markers (5 here), and its expanded list
-  counts too (`node -ra -from 5 -to 20 -ra ...` needs 16).
+`mrange` needs one integer and has no other words. Errors, all of which stop the run with exit status 1:
 
-Without `mrange` / `mstring` the GNU limits are the compiled ones: `MRANGE`
-500000 (`tochnog.h`) and 799 strings per define (`MSTRING` 800 in
-`input.cc`). A larger value is an error that names the constant to raise
-and recompile.
+- a word that is not an integer: `Error in initialization part.` and `An integer value is expected after : mrange`;
+- a value below 1: `Error in initialization part.` and `The value should be larger than 0 for : mrange`;
+- a value above `MRANGE`: `Error in initialization part: mrange <value> exceeds the compiled maximum 500000.` and `Else, increase MRANGE in tochnog.h and recompile.`
 
-Example (`validation-suite/test-2026/mrange1.dat`):
+### What is counted
 
-```
+Two different counts are checked against the limit:
+
+- An **index range** counts every word from the first `-ra` to the closing `-ra`, markers included. The index range `-ra 0 1 2 -ra` needs `mrange` 5, and `-ra -from 1 -to 3 -ra` needs 6. The numbers the range expands to are checked as well, so `mrange` must hold the larger of the word count and the expanded count.
+- A **value range** counts its expanded length when it is used. The value list `-ra 1 2 3 4 -ra` in the values of a record needs 4, and the block `-ra -from 4 -to 8 -step 4 -ra` needs only 2.
+
+The expanded count is taken when the record is read for an index range, and when the range is expanded for a value range. A value range in the values of a record that is never expanded is not checked; this holds for a range in the values of `geometry_set`. A plain list of node numbers in `bounda_dof`, such as `bounda_dof 1 4 5 6 7 8 -velx`, is used as a node list without the range check.
+
+Over the limit the run stops with `Error: mrange exceeded.` and `Increase it in the initialisation part.` A range that exceeds the compiled `MRANGE` stops with `Error: maximum MRANGE in tochnog.h exceeded.` for an index range or `Error: maximum range length MRANGE in tochnog.h exceeded.` for an expanded range.
+
+## Example
+
+A square `-quad4` element of elastic material, with `mrange 4`. The value range of the four nodes of `bounda_dof 0` holds exactly four numbers and is accepted.
+
+```tochnog
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_displacement
+materi_stress
 mrange 4
 end_initia
-...
+node 1 0 0
+node 2 1 0
+node 3 0 1
+node 4 1 1
+element 1 -quad4 1 2 3 4
+group_type 0 -materi
+group_materi_elasti_young 0 1000
+group_materi_elasti_poisson 0 0.
 bounda_dof 0 -ra 1 2 3 4 -ra -velx
+bounda_dof 1 -ra 1 2 -ra -vely
+bounda_dof 2 -ra 3 4 -ra -vely
+bounda_time 2 0 0 1 -0.01
+control_timestep 0 1 1
+end_data
 ```
 
-Tests: `mrange1`, `mrange_error1` (list of 4 with `mrange 3`),
-`mrange_error2` (`-from 1 -to 4` with `mrange 3`),
-`mrange_value_range_expanded1`, `mrange_value_range_error1`,
-`mrange_geometry_set1`, `bounda_dof_node_list1` (C95), `mrange_error4` (3-entry
-index range with `mrange 4`), `mrange_error3` (above
-`MRANGE`), `mstring1`, `mstring_error1`, `mstring_error2` (above
-`MSTRING`).
+The run completes and the top nodes move down by 0.01; changing `mrange 4` to `mrange 3` stops the run with `Error: mrange exceeded.` because the first value range expands to four numbers.
+
+## Notes
+
+- `mrange` counts expanded numbers, so `-ra -from 1 -to 100000 -ra` needs a limit of 100000 although the record text has only six words.
+- The compiled `MRANGE` is checked on the data structures of a range in `range_scan()` and `range_expand()` in `range.cc`; the value of `mrange` is kept in the run state of `input.cc`. The keyword name is registered in `db_records.cc` and the value is stored in the initialization record, so the database repeats `mrange <value>`.
+- [mstring](mstring.md) is the companion keyword of the initialization part; it limits the number of words of a `start_define` block. Both keywords are accepted anywhere in the initialization part after the number of space dimensions.
 
 ## Differences with the Professional version
 
-- `mstring`: the Professional 02-08-2026 rejects every `mstring` record,
-  whatever its value or position ("Error in initialisation part, double
-  declared: mstring"); the GNU follows the manual (DIVERGENCES
-  `MSTRING-PRO`, class D).
-- `mrange` above the compiled `MRANGE` (500000) is an error in the GNU; the
-  Professional accepts 100000000 (DIVERGENCES `MRANGE-COMPILED`, class C).
-- The expanded length of a value range (`-from a -to b` in a node list)
-  is checked in the GNU only against the compiled `MRANGE`; whether the
-  Professional checks it against `mrange` was not measured (BACKLOG C95).
+- A `mrange` value above the compiled `MRANGE` (500000) is an input error in the GNU version that names the constant to raise; the Professional version accepts 100000000: [MRANGE-COMPILED](../DIVERGENCES-PROFESSIONAL.md#mrange-compiled).
+
+## See also
+
+- [mstring](mstring.md)
+- [ranges](ranges.md)
+
+## History
+
+The keyword was added in the wave that introduced the initialization limits, with the compiled limit enforced. The counting of value ranges on their expanded length, and the count of an index range with its two markers, follow the Professional binary of 02-08-2026 (2026-12-08).

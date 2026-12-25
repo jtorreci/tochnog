@@ -1,123 +1,123 @@
 # geometry_moving
 
-`geometry_moving` with `geometry_moving_parameter`, `geometry_moving_operat`,
-`geometry_moving_operat_parameter`, `geometry_moving_operat_time`,
-`geometry_moving_n` and `control_geometry_moving` (manual Professional
-6.533-6.538 and 6.135).
+Excavates the elements that a moving geometrical entity passes through the mesh.
+
+**Status:** complete
 
 ## Description
 
-Moving excavations in meshes that cannot follow the excavation zones (for
-example a tunnel boring machine through complex geology). A geometrical
-entity appears at `start_time`, moves through the mesh with a constant
-velocity until `end_time` and then stays where it is. The elements it passes
-are excavated:
+`geometry_moving` models an excavation by an entity that moves through a mesh that cannot follow the excavation zones, for example a tunnel boring machine in complex geology. An entity (a point with a radius, a triangle, a quadrilateral, a tetrahedron or a hexahedron) appears at a start time, translates with a constant velocity until an end time, and stays where it is afterwards. The elements the entity passes are excavated:
 
-- an element that was completely inside the entity at some moment is
-  removed (the nodes no element uses any more go too);
-- an element that was only partly inside is excavated for the same part:
-  it keeps `1 - part` of its released stress as a load and has no stiffness
-  (the `element_delete_factor` behaviour of
-  `control_mesh_delete_geometry_factor`, see
-  [delete_factor_element_matrix_scaling](delete_factor_element_matrix_scaling.md)).
+- an element that lies completely in the swept region is removed, together with the nodes that no element uses any more;
+- an element that lies partly in the swept region keeps the stiffness of its remaining part: it gets a delete factor of `1 - part` and acts as a partly deleted element with a frozen released load, as [delete_factor_element_matrix_scaling](delete_factor_element_matrix_scaling.md) describes.
 
-The excavation of an element is gradual: its delete factor goes linearly
-from 1, at the moment the first part of the element enters the entity, to
-`1 - part`, at the moment the last part enters. The excavation is
-permanent: the part is everything that was inside the entity at any moment,
-also when the entity has moved on.
+The excavation is permanent: everything that was inside the entity at any moment stays excavated after the entity has moved on. The delete factor of an element ramps linearly from 1, at its first entry time, to `1 - part`, at its last entry time, and stays there; a factor at or below `1.e-6` removes the element.
 
-`control_geometry_moving index -initialise` determines, once and at the
-start of that control index, which part of every element the entities will
-excavate and when. Put it before the `control_timestep` records of the
-excavation.
+`control_geometry_moving index -initialise` determines, once at the start of its control index, which part of every element the entities excavate and when. Put it before the `control_timestep` records of the excavation and, preferably, on a control index of its own without a timestep.
 
-## Records
-
-| Record | Meaning | Default |
-|--------|---------|---------|
-| `geometry_moving index entity` (6.533) | The entity: `-geometry_point` (a circle / sphere with a radius), `-geometry_triangle`, `-geometry_quadrilateral` (2D, 3D), `-geometry_hexahedral`, `-geometry_tetrahedral` (3D). | - |
-| `geometry_moving_parameter index ...` (6.534) | The start coordinates of every vertex (1 for a point, 3 triangle, 4 quadrilateral, 4 tetrahedral, 8 hexahedral; `ndim` values each, in the node order of the similar element), then for `-geometry_point` its radius. | required |
-| `geometry_moving_operat index -translate` (6.535) | How the entity moves: `-translate`, a constant velocity. | required |
-| `geometry_moving_operat_parameter index vx [vy [vz]]` (6.536) | The velocity, one value per space direction. | required |
-| `geometry_moving_operat_time index start_time end_time` (6.537) | The entity exists from `start_time`, moves until `end_time` and then stays. | required |
-| `geometry_moving_n index ntime nspace` (6.538) | `nspace` sample points per direction of each element (`nspace`, `nspace^2`, `nspace^3` points for 1D, 2D, 3D elements) are checked at `ntime+1` moments from `start_time` to `end_time`. | `100 5` |
-| `control_geometry_moving index -initialise` (6.135) | Determine the excavation of all elements by all `geometry_moving` entities. | - |
-
-The tests use the geometry tests of `geometry()` (a point is inside a
-`-geometry_point` at most at the radius; a `-geometry_hexahedral` accepts
-the small isoparametric tolerance of `geometry_hexahedral`). Several
-entities may be given; an element takes the entity that excavates the
-largest part.
-
-The result is printed per element:
-
-- `element_geometry_moving element index` — the entity;
-- `element_geometry_moving_part element part` — the excavated part;
-- `element_geometry_moving_in_time element t0 t1` — when the first and the
-  last part of the element enter (the moment before the sample point is
-  found inside);
-- `element_geometry_moving_out_time element t0 t1` — when the first and the
-  last part leave again (only when some part leaves).
-
-## Usage
+## Syntax
 
 ```
-geometry_moving                  10 -geometry_point
-geometry_moving_parameter        10 -1. -1. 0.2
-geometry_moving_operat           10 -translate
-geometry_moving_operat_parameter 10 1. 1.
-geometry_moving_operat_time      10 0. 3.
-geometry_moving_n                10 200 20
-...
-control_geometry_moving          25 -initialise
-control_timestep                 30 1.e-3 2.
+geometry_moving                   index entity
+geometry_moving_parameter         index vertex_0 ... [radius]
+geometry_moving_operat            index -translate
+geometry_moving_operat_parameter  index vx [vy [vz]]
+geometry_moving_operat_time       index start_time end_time
+geometry_moving_n                 index ntime nspace
+control_geometry_moving           index -initialise
 ```
+
+## Parameters
+
+| Record | Parameter | Meaning | Default |
+|---|---|---|---|
+| `geometry_moving` | `entity` | The moving entity: `-geometry_point` (a circle in two dimensions, a sphere in three, with a radius), `-geometry_triangle`, `-geometry_quadrilateral` (2D or 3D), `-geometry_tetrahedral`, `-geometry_hexahedral` (3D). | required |
+| `geometry_moving_parameter` | `vertex_n` | Real start coordinates of every vertex in the node order of the similar element: 1 vertex for a point, 3 for a triangle, 4 for a quadrilateral, 4 for a tetrahedron, 8 for a hexahedron, `ndim` values each. | required |
+| `geometry_moving_parameter` | `radius` | Real radius of a `-geometry_point`; one extra value after the vertex. | required for a point |
+| `geometry_moving_operat` | `-translate` | The only motion: a constant velocity. | required |
+| `geometry_moving_operat_parameter` | `v` | Real velocity, one value per space direction. | required |
+| `geometry_moving_operat_time` | `start_time`, `end_time` | Real times: the entity exists at `start_time`, moves until `end_time` and then stays; `end_time` must not be smaller than `start_time`. | required |
+| `geometry_moving_n` | `ntime` | Integer number of time intervals; the sample moments are `start_time + i*(end_time-start_time)/ntime` for i = 0 to `ntime`. | 100 |
+| `geometry_moving_n` | `nspace` | Integer number of sample points per direction of an element: `nspace`, `nspace^2`, `nspace^3` points for 1D, 2D and 3D elements. | 5 |
+| `control_geometry_moving` | `-initialise` | Determine the excavated part and the times of all elements from all `geometry_moving` entities. | required |
+
+- The six `geometry_moving*` records belong to the same entity index. `control_geometry_moving` has its own control index and initializes all entities. The five companion `geometry_moving*` records are only accepted at an index that also carries a `geometry_moving` record.
+- `geometry_moving` is not a geometry entity and cannot be used as an entity in a geometry reference. `geometry_moving` and `geometry_moving_operat` hold one integer keyword value after the index; `geometry_moving_operat_time` and `geometry_moving_n` hold two values; `geometry_moving_operat_parameter` holds `ndim` values; `geometry_moving_parameter` is a variable-length real record (`db_records.cc`).
+- An unsupported entity stops the run with `Error: geometry_moving needs -geometry_point, -geometry_triangle, -geometry_quadrilateral (2D, 3D), -geometry_hexahedral or -geometry_tetrahedral (3D).`
+- A missing required record or a wrong parameter count stops the run with a message that names the record, for example `Error: geometry_moving_parameter needs the coordinates of every vertex (plus the radius for -geometry_point).` and `Error: geometry_moving_operat_parameter of -translate needs one velocity per space direction.`
+- An operator other than `-translate` stops the run with `Error: geometry_moving_operat only allows -translate.`; a `control_geometry_moving` value other than `-initialise` stops it with `Error: control_geometry_moving only allows -initialise.`
+- `geometry_moving_n` with `ntime` or `nspace` below 1 stops the run with `Error: geometry_moving_n needs ntime >= 1 and nspace >= 1.`
 
 ## Example
 
-`validation-suite/test-2026/geometry_moving_ramp1.dat`: the two quad9 of
-the Professional `delete3` test with initial stress `sigyy 1`. A
-quadrilateral `x 0..2, y 5.2..6` moves down with velocity `0 -1` from time
-0 to 1 and sweeps `y 4.2..6`: 0.8 of the height 2 of the top element, a part
-0.4. The stress of the bottom element settles at `1 - 0.4 = 0.6`;
-`geometry_moving_ramp2` stops at time 0.6, inside the ramp, with `0.76`.
-
+```tochnog
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_displacement
+materi_stress
+end_initia
+node 1 0. 0.
+node 2 0.5 0.
+node 3 1. 0.
+node 4 0. 0.5
+node 5 0.5 0.5
+node 6 1. 0.5
+node 7 0. 1.
+node 8 0.5 1.
+node 9 1. 1.
+element 1 -quad4 1 2 4 5
+element 2 -quad4 2 3 5 6
+element 3 -quad4 4 5 7 8
+element 4 -quad4 5 6 8 9
+group_type 0 -materi
+group_materi_elasti_young 0 1.e4
+group_materi_memory 0 -total_linear
+geometry_moving 10 -geometry_point
+geometry_moving_parameter 10 -0.5 0.25 0.1
+geometry_moving_operat 10 -translate
+geometry_moving_operat_parameter 10 1. 0.
+geometry_moving_operat_time 10 0. 2.
+geometry_moving_n 10 20 10
+control_geometry_moving 5 -initialise
+end_data
 ```
-geometry_moving 1 -geometry_quadrilateral
-geometry_moving_parameter 1  0. 5.2  2. 5.2  0. 6.  2. 6.
-geometry_moving_operat 1 -translate
-geometry_moving_operat_parameter 1  0. -1.
-geometry_moving_operat_time 1  0. 1.
-geometry_moving_n 1  8 5
-control_geometry_moving 6 -initialise
-control_timestep 10 0.2 1.
-```
 
-Other examples: `geometry_moving_band1` (a point sweeps a band, part 0.4 =
-analytic), `geometry_moving_band2` (complete excavation deletes elements
-and nodes), `geometry_moving_simplex1` (tria3), `geometry_moving_hex1`
-(3D hex8 and tet4), `geometry_moving1` (the Professional example).
+A circle of radius 0.1 starts at (-0.5, 0.25) and moves to the right with velocity (1, 0) from time 0 to 2, so it sweeps the band y = 0.15 to 0.35. The two lower elements lie 0.2 of their height 0.5 in that band, which gives the part 0.4; the upper elements are not touched. The initialisation writes for elements 1 and 2: part 0.4, entry times 0.4 and 0.9 for element 1 (0.9 and 1.4 for element 2), and leave times 0.5 and 1 for element 1 (1 and 1.5 for element 2).
+
+## Output
+
+`control_geometry_moving -initialise` writes per touched element:
+
+- `element_geometry_moving element index` — the index of the `geometry_moving` entity;
+- `element_geometry_moving_part element part` — the excavated part of the element;
+- `element_geometry_moving_in_time element t0 t1` — the first and the last entry time;
+- `element_geometry_moving_out_time element t0 t1` — the first and the last leave time, only when some part leaves again.
+
+A new initialisation replaces all these records.
+
+## Notes
+
+- `geometry_moving_initialise()` and `geometry_moving_apply()` in `geometry_moving.cc` do the work; `step_start()` in `top.cc` calls the initialisation once at the first step of its control index and the application at every step.
+- The sample points of an element are the midpoints of `nspace` equal cells per direction, weighted by the element measure, for tensor-product elements (`-bar2`, `-bar3`, `-bar4`, 2-node `-truss`, `-beam` and `-truss_beam`, `-quad4`, `-quad9`, `-quad16`, `-hex8`, `-hex27`). For the simplices (`-tria3`, `-tria6`, `-tet4`, `-tet10`) the cell midpoints of the collapsed square or cube on the corner nodes are used. Every other element type (prism, interface, spring) is sampled at its nodes with equal weights.
+- The part is the weighted fraction of the sample points that are inside the entity at one of the tested moments. For each sample point the entry time is the tested moment before the first moment it is inside (the start time when it is inside at the start) and the leave time is the last moment it is inside before it is outside; the element records hold the smallest and the largest of these times over its sample points.
+- The entity is placed at its start position and the sample points are moved back over the translation for each tested moment. The entity is tested with the ordinary geometry check of its type, on a scratch geometry index, so the per-geometry options of the user geometries (`geometry_node_type`, `geometry_element_group`, `geometry_line_eps_iso`, ...) do not apply to the moving entity.
+- With several entities an element takes the entity with the largest part; on equal parts the lower entity index stays.
+- The application starts after the first entry time and sets `element_delete_factor`; the delete factor path and the frozen released load are those of [delete_factor_element_matrix_scaling](delete_factor_element_matrix_scaling.md).
 
 ## Differences with the Professional version
 
-- **Sample points** (DIVERGENCES GEOMETRY-MOVING-SAMPLING, class D): the
-  manual checks `nspace` points per direction inside each element; the
-  Professional 02-08-2026 checks the element nodes only (the part is the
-  fraction of nodes ever inside, `nspace` has no effect). The GNU follows
-  the manual: a point that passes between the nodes excavates the element
-  (`geometry_moving_band1`: Professional nothing, GNU 0.4), and the
-  `delete3` stress of `geometry_moving_ramp1` is 0.6 (analytic) where the
-  Professional gives 0.667 (3 of the 9 nodes).
-- **Record lengths** (GEOMETRY-MOVING-PARAMETERS, class D): the GNU takes
-  the manual lengths. The Professional needs an extra trailing value in
-  `geometry_moving_parameter` of a `-geometry_quadrilateral` and as many
-  `geometry_moving_operat_parameter` values as vertices x dimensions, and
-  then gives wrong leave times (`-1.4e20`).
-- The manual writes `-geometry_tethrahedral`; both programs use
-  `-geometry_tetrahedral` (the Professional rejects the manual spelling).
-- `control_geometry_moving` with another value than `-initialise` is an
-  error in the GNU; the Professional accepts `-yes` without effect.
-- The Professional example `geometry_moving1` stops with threads ("Program
-  error ... element_rhside_delete ... allocated in a parallel loop"); it
-  runs with `processors_maximum -no`. The GNU runs the input as given.
+- The GNU samples the element with `nspace` points per direction and takes the volume-weighted fraction ever inside; the Professional tests the element nodes only, so a point that passes between the nodes excavates nothing and `nspace` has no effect: [GEOMETRY-MOVING-SAMPLING](../DIVERGENCES-PROFESSIONAL.md#geometry-moving-sampling).
+- The GNU takes the parameter lengths of the manual; the Professional needs an extra value in the quadrilateral parameters and as many velocities as vertices times dimensions, and then gives wrong leave times: [GEOMETRY-MOVING-PARAMETERS](../DIVERGENCES-PROFESSIONAL.md#geometry-moving-parameters).
+- The excavation runs in the GNU with threads; the Professional stops with a parallel-allocation error unless `processors_maximum -no` is given: [GEOMETRY-MOVING-THREADS](../DIVERGENCES-PROFESSIONAL.md#geometry-moving-threads).
+- `control_geometry_moving` accepts only `-initialise`; the Professional accepts `-yes` without effect: [GEOMETRY-MOVING-CONTROL-VALUE](../DIVERGENCES-PROFESSIONAL.md#geometry-moving-control-value).
+
+## See also
+
+- [delete_factor_element_matrix_scaling](delete_factor_element_matrix_scaling.md)
+- [geometry_options_2026](geometry_options_2026.md)
+- [control_timestep](control_timestep.md)
+
+## History
+
+Implemented on 2026-11-08 (F5 T4 U8) against the Professional manual sections 6.533 to 6.538 and 6.135.

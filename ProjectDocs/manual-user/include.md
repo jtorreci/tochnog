@@ -1,81 +1,97 @@
 # include
 
-## Descripción
+Reads the content of another file at the position where the word `include` stands.
 
-`include filename` reads another data file from within the data part and
-processes it exactly as if its content were typed inline. This is useful to
-keep big or generated input out of the main file: meshes produced by
-pre-processors, material libraries, and repeated parts of the input.
+**Status:** complete
 
-The words of the included file are read in place of the `include` line,
-so `include` may also stand inside a record: `bounda_time 40 include
-acc.txt` reads the values of the `bounda_time` record from `acc.txt` (the
-Professional earthquake examples). After the `end_data` of the included
-file the main file goes on: its records after the `include` are read.
-Since C129 (2026-11-27) this equals the Professional 02-08-2026; before,
-the GNU ended the data part at the `end_data` of the included file (the
-records after the `include` were lost) and did not accept `include`
-inside a record.
+## Description
 
-Restrictions:
+`include` is not a data record. It is a word recognized by the input reader of the data part: the reader opens the named file and takes its words in place of the `include` line, as if the content of the file were typed in the main input. The feature keeps big or generated input out of the main file: a mesh written by a pre-processor, a material library or a long value table.
 
-- The included file must end with the `end_data` keyword, and the main
-  file must end with its own `end_data` too: a main file whose last line
-  is an `include` stops with `Unexpected end of input detected` (as the
-  Professional; before C129 the GNU accepted it).
-- A record value that is the word `include` starts an include.
-- The included file may NOT contain another `include`.
-- The included file should not contain comments.
+The word is recognized wherever the data part reads a word. It may therefore also stand inside a record, after the record name and index: `bounda_time 40 include acc.txt` reads the values of the `bounda_time` record from `acc.txt`, and the record continues with the values typed after the included part.
 
-## Uso
+The included file must end with `end_data`. That `end_data` only closes the included file: the reader goes back to the main input and continues with the words after the `include` line. The main file still needs its own `end_data`, because the `end_data` of an included file does not end the data part of the main file.
 
-Place it in the data part, as a keyword line with the file name:
+## Syntax
 
 ```
-include <filename>
+include filename
 ```
 
-Inside a record, after the record name and index:
+Inside a record, after its name and index:
 
 ```
 bounda_time 40 include acc.txt
-bounda_time_increment 40 0.01
 ```
 
-The file name is relative to the working directory and keeps its upper
-and lower case. The content of the
-included file is parsed by the same data-part loop, so every keyword it
-contains must be a valid Tochnog keyword.
+The file name is opened relative to the working directory in which the program runs. Upper and lower case of the name are kept as written; the words read from the included file are converted to lower case like every other data word.
 
-## Parámetros
+## Parameters
 
-| Parameter | Meaning                                                    |
-|-----------|------------------------------------------------------------|
-| `filename`| Name of the file to include. It is read from the working directory and its records are processed as if they were part of the main input. |
+| Parameter | Meaning |
+|---|---|
+| `filename` | Name of the file to read in place of the `include` word. It is read from the working directory and must be closed by its own `end_data`. |
 
-## Ejemplo
+Limits and errors, all stopping the run with exit status 1:
 
-Data part that reads the mesh, the materials and an acceleration table
-from separate files:
+- an included file that ends before its `end_data`: `Error in data part.` followed by `Unexpected end of include file detected.`;
+- an `include` inside an included file: `Error in data part.` followed by `include files cannot contain an include.`;
+- a file that cannot be opened: `Error in data part.` followed by `Cannot open include file : <filename>`;
+- a main file that has no `end_data` after its last `include`: `Error in data part.` followed by `Unexpected end of input detected (internal location a).` and `Last word read : <word>`;
+- a comment in an included file does not work, because the comment reader of `input_skip_comment()` in `input.cc` reads the main input stream: keep comments out of included files.
+
+## Example
+
+The example runner `scripts/docs/run_examples.py` creates only the `.dat` file of the page in its temporary directory, so the runnable example below cannot open a companion file. The block is the same model with the `bounda_time` values typed in place of the values that a companion file would supply:
 
 ```
-include mesh.dat
-include materials.dat
 bounda_dof 40 2 -velx
 bounda_time 40 include acc.txt
-bounda_time_increment 40 0.01
-control_timestep 10 0.5 20.
+control_timestep 10 0.01 1.5
 end_data
 ```
 
-Where `mesh.dat` contains the `node` and `element` records,
-`materials.dat` the `group_*` records and `acc.txt` only numbers, each
-file closed with its own `end_data`.
+where `acc.txt` contains the four values `0. 0. 10. 10.` followed by its own `end_data`. The complete input below runs as it is:
 
-Self-checking inputs in `validation-suite/test-2026/` (equal to the
-Professional 02-08-2026):
+```tochnog
+echo -no
+number_of_space_dimensions 1
+materi_velocity
+materi_displacement
+materi_stress
+end_initia
+node 1 0.
+node 2 1.
+element 1 -bar2 1 2
+group_type 0 -materi
+group_materi_elasti_young 0 1.
+bounda_dof 10 1 -velx
+bounda_dof 40 2 -velx
+bounda_time 40 0. 0. 10. 10.
+control_timestep 10 0.01 1.5
+target_item 10 -node_dof 2 -velx
+target_value 10 1.5 1.e-6
+end_data
+```
 
-- `include_continue1.dat`: the records after an `include` are read
-  (velx 1.5).
-- `bounda_time_long1.dat`: a `bounda_time` table of 2500 values read with
-  `include` inside the record (velx sin(20) = 0.912945).
+The `bounda_time 40` record ramps the prescribed velocity of node 2 linearly from 0 at t = 0 to 10 at t = 10. At t = 1.5 the velocity of node 2 is 1.5, which the `target_value` check confirms. With a companion file, the line `bounda_time 40 0. 0. 10. 10.` is replaced by `bounda_time 40 include acc.txt` and the file supplies the same four values.
+
+## Notes
+
+- `input_read_string()` in `input.cc` recognizes the word `include`, reads the file name with `input_word()`, opens the file and reads its words instead of the main input; the stream and the state flag are `include_file_stream` and `include_reading` in `input_state.h`. The `end_data` branch closes the stream and returns to the main input, so anything after that `end_data` in the included file is never read.
+- The word is recognized in the data part, not in the initialization part, which has its own reader, and not inside a define or arithmetic block. The file name is the only input word that is not converted to lower case.
+- `include` is used to bring in the file `tochnog_abaqus.dat` generated by `input_abaqus` (see [input_abaqus](input_abaqus.md)). The records of the generated file end with their own `end_data`, so the main input after the `include` is read as usual.
+- Validation inputs in `validation-suite/test-2026/`: `include_continue1` with `include_continue1_part.txt` (a record after the include is read) and `bounda_time_long1` with `bounda_time_long1_acc.txt` (a long `bounda_time` table read with `include` inside the record).
+
+## Differences with the Professional version
+
+No known differences.
+
+## See also
+
+- [input_abaqus](input_abaqus.md)
+- [input_file](input_file.md)
+
+## History
+
+The transparent handling came with the include fix of 2026-11-27 (BACKLOG C129): the `end_data` of the included file returns to the main input, so the records after the `include` are read, and `include` inside a record is accepted. Before, the `end_data` of an included file ended the data part and the records after the include were lost.
