@@ -83,8 +83,8 @@ check_combination -no
 end_data
 ```
 
-The output starts with `iterative solver: assembled CSR operator, rows 2 nonzeros 4`: the matrix of this
-solve has two equations and four entries. The run exits with code 0.
+After the introductory message, the output prints `iterative solver: assembled CSR operator, rows 2 nonzeros 4`:
+the matrix of this solve has two equations and four entries. The run exits with code 0.
 
 ## Notes
 

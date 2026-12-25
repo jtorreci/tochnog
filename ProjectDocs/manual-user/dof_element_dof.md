@@ -10,8 +10,11 @@ Print-only record that states, for every dof, whether the program keeps it in th
 by the element in its integration points (the state that the material update remembers, see
 [element_intpnt_dof](element_intpnt_dof.md)); `-no` means that the dof is a continuous nodal field.
 
-The record is written to the database when the input has been read. It is not an input record: giving it in
-the input stops the run with an error. Look at its line in the printed database, for example with `echo -yes`.
+The record is written to the database by `input()` in `input.cc` when the input has been read. A
+`dof_element_dof` record given in the input is parsed and stored when its value count matches `nuknwn`, the
+number of dofs, and is then overwritten by the values that `input()` computes from the dof types; the record is
+print-only for printing and is not rejected as input. Look at its line in the printed database, for example
+with `echo -yes`.
 
 Use it to find out which values of the `element_intpnt_dof` and [element_dof](element_dof.md) records carry an
 independent element state and which are recovered or interpolated from the nodes.
@@ -43,14 +46,15 @@ dof_element_dof dof_0 dof_1 ...
 
 The record has one value per dof in `dof_label` order, so its length is the number of dofs including the
 derivative dofs. It has no index. The record is defined as `DOF_ELEMENT_DOF` in `db_records_initialize()` in
-`db_records.cc` (INTEGER, one value per dof, no index, print only). The routine `input()` in `input.cc` fills
-the record and stores it; `print_gmsh()` in `print_gm.cc` reads it.
+`db_records.cc` (INTEGER, one value per dof, no index, print only). The routine `input()` in `input.cc`
+computes the values from the dof types, overwrites any input record and stores it; `print_gmsh()` in
+`print_gm.cc` reads it.
 
 ## Parameters
 
 | Parameter | Meaning |
 |---|---|
-| `dof_i` | `-yes` when dof `i` is by default stored in the element integration points; `-no` when it is a continuous nodal field. Written by the program, not by the user. |
+| `dof_i` | `-yes` when dof `i` is by default stored in the element integration points; `-no` when it is a continuous nodal field. Computed and written by the program; a value given in the input is overwritten. |
 
 ## Example
 

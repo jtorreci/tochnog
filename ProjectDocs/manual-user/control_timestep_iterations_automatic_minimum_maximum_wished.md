@@ -92,8 +92,8 @@ The time column of `post_point_dof_0_velx.his` shows the step ends 0.05, 0.125, 
 ## Notes
 
 - A step that reaches the maximum number of iterations is kept. The next step is divided by 4, but not below
-  the minimal time step of `control_timestep_iterations_automatic`, and that next step is not written to
-  [control_print_history](control_print_history.md).
+  the minimal time step of `control_timestep_iterations_automatic`, and the step that reached the maximum, not
+  the following reduced step, is not written to [control_print_history](control_print_history.md).
 - When a step at the maximum already has the minimal time step, the run ends with "The minimal timestep is
   reached. The calculation is terminated." unless `control_timestep_iterations_automatic_stop` is `-no`; with
   `-no` the calculation goes on with the minimal time step.

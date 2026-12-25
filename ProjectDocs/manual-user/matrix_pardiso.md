@@ -76,9 +76,9 @@ check_combination -no
 end_data
 ```
 
-The output starts with the warning `Warning: -matrix_pardiso is not compiled in the GNU - solving with the
-SuperLU direct solver (Bi-CG if SuperLU fails)` and shows the SuperLU factorization (`Solution Found`). The
-run exits with code 0.
+After the introductory message, the output prints the warning `Warning: -matrix_pardiso is not compiled in the
+GNU - solving with the SuperLU direct solver (Bi-CG if SuperLU fails)` and shows the SuperLU factorization
+(`Solution Found`). The run exits with code 0.
 
 ## Notes
 
@@ -100,7 +100,7 @@ once and solves every step with the Bi-CG.
 Memory budget. `solve_pardiso_memory_guard()` in `so.cc` lowers the soft address-space limit of the process
 around the SuperLU factorization to the address space in use plus 70 % of the room left, and restores it
 afterwards. The room is the smaller of the headroom of the address-space limit (for example `ulimit -v`) and
-the available memory of the machine (`MemAvailable`); when neither can be read, the guard is not applied. The
+the available memory of the machine (`MemAvailable`); when either value cannot be read, the guard is not applied. The
 environment variable `TN_PARDISO_SUPERLU_MB=<megabytes>` replaces the budget by that number of megabytes when
 it is positive and smaller than the room.
 

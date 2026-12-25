@@ -96,7 +96,7 @@ steps of 0.3 closes with a step of 0.1, because the remainder is 33 % of a step 
   example a contact spring that starts or stops slipping.
 - The step size of a pair is multiplied by `control_timestep_multiplier` at every step when that record is
   present.
-- A step smaller than 1.e-4 of the first step of the span is not taken (`EPS_DTIME` in `top.cc`).
+- A step smaller than 1.e-4 of the first step of the span is not taken (`EPS_DTIME` in `top.cc`). With a positive `minimal_timestep` in the three-value form of `control_timestep_iterations_automatic`, that explicit floor replaces and disables the relative `EPS_DTIME` floor.
 - `control_bounda_relax` cannot share a control index with `control_timestep`. The run stops with
   "Error, CONTROL_BOUNDA_RELAX cannot be combined with CONTROL_TIMESTEP. Use another index."
 - The record is read in `top()` in `top.cc`; a `control_timestep` at an index is also required by

@@ -78,12 +78,14 @@ length 2.
 
 - The spatial derivatives use the current element geometry, so a bar stretched to twice its length gives
   `xtemp` 0.5 at any step size.
-- Elements of a `group_type -empty` group contribute no derivatives. A node that belongs only to such elements
-  gets 0.
+- Elements of a `group_type -empty` group still contribute spatial derivatives in `elem()` in `elem.cc`;
+  `node_dof_empty_apply()` in `bounda.cc` zeroes the derivative dofs only for nodes connected solely to empty
+  or inactive groups. A node shared with a material element keeps the contributions, including those of the
+  empty elements.
 - The spatial derivatives are accumulated at the integration points in `elem()` in `elem.cc` and averaged per
   node in `element_loop()` in `elem.cc`. The time derivative is computed in `parallel_new_dof_diagonal()` in
-  `dof.cc` for an unknown that is not prescribed, and in `bounda()` in `bounda.cc` for a prescribed unknown
-  with a sinusoidal or rotating boundary condition.
+  `dof.cc` for an unknown that is not prescribed, and in `bounda()` in `bounda.cc` for a prescribed unknown,
+  ordinary as well as sinusoidal or rotating.
 - The keyword is read in `input()` in `input.cc`. It sets the number of values per unknown to `ndim + 2`.
 - `derivatives` is required when the residue unknown is initialized (`check_unknown()` in `check.cc` stops the
   run otherwise).
@@ -104,5 +106,6 @@ length 2.
 
 ## History
 
-- An `-empty` group gives 0 for the derivatives, as the Professional; the targets of the sfnet models
-  `temp4` and `temp5` encoded the earlier GNU value (`F3-CONDIF`, closed 2026-11-28).
+- `node_dof_empty_apply()` zeroes the derivative dofs of a node connected solely to empty or inactive groups,
+  as the Professional; the targets of the sfnet models `temp4` and `temp5` encoded the earlier GNU value
+  (`F3-CONDIF`, closed 2026-11-28).

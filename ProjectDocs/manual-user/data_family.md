@@ -9,8 +9,9 @@ The time-gated data records `data_activate` and `data_delete`, the input filter 
 `data_activate` and `data_delete` are the time-gated versions of [control_data_activate](control_data_activate.md)
 and `control_data_delete`. They are not tied to a control index: `data()` in `data.cc`, called from `step_start()`
 in `top.cc` at the start of every step, evaluates them when the current time has reached the time of the
-`data_activate_time` or `data_delete_time` record of the same index. Without the time record the gate time is 0,
-so the record acts from the first step.
+`data_activate_time` or `data_delete_time` record of the same index. The time used is the end-of-step time, so
+a gate at 0.1 already acts in the step that ends at 0.1. Without the time record the gate time is 0, so the
+record acts from the first step.
 
 - `data_activate` lists one or more data item names followed by a switch. With `-no` the program deletes every
   active record of the listed data items; the data items are given as negative record names, for example
@@ -99,8 +100,9 @@ read either.
 ```tochnog
 (
 A bar pulled by a boundary force that data_activate disables at
-t = 0.1 through data_activate_time. The target checks that the
-unloaded bar returns to zero displacement.
+t = 0.15 through data_activate_time. The force acts in the first
+step and is deleted before the second. The target checks that
+displacement is 0.
 )
 echo -no
 number_of_space_dimensions 1
@@ -120,15 +122,16 @@ bounda_time 0 0.
 bounda_force 1 2 -velx
 bounda_time 1 0. 1. 100. 1.
 data_activate 0 -bounda_force -no
-data_activate_time 0 0.1
+data_activate_time 0 0.15
 control_timestep 0 0.1 0.2
 target_item 0 -node_dof 2 -disx
 target_value 0 0. 1.e-9
 end_data
 ```
 
-The target passes: the force of 1 acts during the first step and is deleted at t = 0.1, so `disx` of node 2
-returns to 0. The printed database no longer holds the `bounda_force` record.
+The target passes: the gate time 0.15 is compared with the end-of-step time, so the first step (ending at
+0.1) runs with the force of 1 and the record is deleted before the second step (ending at 0.2); `disx` of
+node 2 is 0 at the end. The printed database no longer holds the `bounda_force` record.
 
 ## Output
 

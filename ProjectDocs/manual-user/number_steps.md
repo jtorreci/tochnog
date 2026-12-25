@@ -10,12 +10,12 @@ The database holds four integer counters. They are output records: the program w
 
 | Record | Meaning |
 |---|---|
-| `number_steps` | Number of time steps done in the whole run. Written from the first time step. |
-| `number_timesteps_total` | Number of time steps done in the whole run; 0 before the first time step. |
-| `number_timesteps` | Number of time steps of the current control index; 0 when a control index is entered, also an index without `control_timestep`. |
-| `number_iterations` | Number of equilibrium iterations of the last time step. |
+| `number_steps` | Number of time steps done in the whole run. Incremented in `step_close()`; written from the first time step. |
+| `number_timesteps_total` | Number of time steps done in the whole run; set to 0 when a control index is entered only if the record is not already active, so it is not reset at later indices. Incremented in `step_close()`. |
+| `number_timesteps` | Number of time steps of the current control index; reset to 0 at every control entry, also an index without `control_timestep`. Incremented in `step_close()`. |
+| `number_iterations` | Number of equilibrium iterations; written at every equilibrium iteration. |
 
-The counters are updated at the end of every time step, before the prints of that step. The totals `number_steps` and `number_timesteps_total` continue after a `control_restart`.
+The step counters are incremented in `step_close()` at the end of every time step, before the prints of that step; `number_iterations` is written at every equilibrium iteration, unlike the step counters. The totals `number_steps` and `number_timesteps_total` continue after a `control_restart`.
 
 ## Syntax
 
@@ -28,7 +28,7 @@ number_timesteps_total 1
 number_iterations 2
 ```
 
-The four records are defined in `db_records_initialize()` in `db_records.cc` as INTEGER records of one value with no index. `step_start()` in `top.cc` resets `number_timesteps` and `number_timesteps_total` on entering a control index and writes `number_iterations` at every equilibrium iteration. `step_close()` in `top.cc` increments `number_steps`, `number_timesteps` and `number_timesteps_total`.
+The four records are defined in `db_records_initialize()` in `db_records.cc` as INTEGER records of one value with no index. `step_start()` in `top.cc` resets `number_timesteps` on entering a control index, initializes `number_timesteps_total` to 0 only when it is not already active, and writes `number_iterations` at every equilibrium iteration. `step_close()` in `top.cc` increments `number_steps`, `number_timesteps` and `number_timesteps_total`.
 
 ## Parameters
 

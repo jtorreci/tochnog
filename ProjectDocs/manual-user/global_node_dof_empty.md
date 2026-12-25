@@ -11,7 +11,7 @@ A node that is connected only to empty elements has no stiffness and no material
 - `-yes` (default): all dofs of the node are set to zero. The displacement (with `materi_displacement`) keeps the value of the start of the step, and the integrated velocity (with `materi_velocity_integrated`) is kept in the same way.
 - `-no`: the other dofs keep their values. Each velocity component that no `bounda_dof` prescribes is set to zero, and its displacement gets no increment. This velocity zeroing is done only when `materi_velocity` is active.
 
-The switch also decides whether `bounda_dof` drives the nodes of elements that are not alive because of `group_time` or because of `mesh_activate_gravity_method -method1`: with `-yes` such nodes are not driven, with `-no` their `bounda_dof` records are applied. Groups excluded by `mesh_element_group_apply` or `control_mesh_element_group_apply` are not empty and keep their state.
+The switch also decides whether `bounda_dof` drives the nodes of elements that are not alive because of `group_time` or because of `mesh_activate_gravity_method -method1`: with `-yes` such nodes are not driven, with `-no` their `bounda_dof` records are applied. An element group excluded by `mesh_element_group_apply` or `control_mesh_element_group_apply` is not made empty by the exclusion: a non-empty excluded group keeps its state, while a group whose `group_type` is already `-empty` remains empty in the empty-type branch of `bounda_node_dormant()` in `bounda.cc`.
 
 ## Syntax
 
@@ -77,7 +77,7 @@ In the `.dbs` file nodes 3 and 6 have `0 0 1.3 1.4 0 0 0 0 0 0`: velocity zero, 
 ## Differences with the Professional version
 
 - Both the program and the Professional keep the displacement of such a node, although the manual says that all dofs are zeroed. Id: `GLOBAL-NODE-DOF-EMPTY-DISPLACEMENT`, see [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
-- Groups excluded by `mesh_element_group_apply` / `control_mesh_element_group_apply` are not empty and keep their state; the Professional applies those records only at index 0. Id: `MESH-EG-APPLY`, see [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
+- The exclusion by `mesh_element_group_apply` / `control_mesh_element_group_apply` does not make a non-empty group empty, so nodes of a non-empty excluded group keep their state; a group already `group_type -empty` remains empty. The Professional applies those records only at index 0. Id: `MESH-EG-APPLY`, see [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
 
 ## See also
 

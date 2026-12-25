@@ -6,7 +6,7 @@ Evaluates the slip surfaces of a control index and writes their safety factor.
 
 ## Description
 
-`control_safety_slip` switches the slip-surface calculation of a control index on and sets how many refinement passes are done. At the end of every step of that index, after the post-processing records and before the prints of the step, `safety_slip()` in `safety_slip.cc` evaluates the slip surfaces that the `safety_slip_*` records of the same index define.
+`control_safety_slip` switches the slip-surface calculation of a control index on and sets how many refinement passes are done. At the end of every step of that index, after the post-processing records and before the prints of the step, `safety_slip()` in `safety_slip.cc` evaluates every active slip surface defined by the `safety_slip_*` records. The surface records have their own surface indices, independent of the control index of `control_safety_slip`; all active surface records are evaluated.
 
 For one surface the safety factor is
 
@@ -28,7 +28,7 @@ Use it for slope stability and bearing capacity checks: the least favourable sur
 control_safety_slip index switch
 ```
 
-`control_safety_slip` is an INTEGER record of one value, as `db_records_initialize()` in `db_records.cc` defines it. The surfaces are defined by separate records of the same control index; see the notes.
+`control_safety_slip` is an INTEGER record of one value, as `db_records_initialize()` in `db_records.cc` defines it. The surfaces are defined by separate `safety_slip_*` records at their own surface indices; all active surface records are evaluated. See the notes.
 
 ## Parameters
 
@@ -119,11 +119,11 @@ For every surface type the record `safety_slip_<type>_result` holds, at the inde
 
 For every evaluated surface one index is written in the records `safety_slip_surface_factor`, `_areas`, `_stresses` (sigma_n and |tau| per point), `_stress_limit` (tau_mc per point), `_nodes` (coordinates), `_elements`, `_data_index`, `_data_name` and `_critical`. Without `safety_slip_set` the critical surface of every index is flagged in `safety_slip_surface_critical`; with sets only the critical surface of every set.
 
-With `control_print_gid` the surfaces are written as an extra GiD mesh: `SafetySlip` with two-node line elements, or `SafetySlipTriangles` with three-node triangles when a three-dimensional surface is present, with the nodal results `safety_factor`, `safety_factor_local` (tau_mc/|tau|), `safety_sign` (sigma_n) and `safety_sigt` (|tau|). `control_print_gid_safety_slip_critical index -yes` plots only the critical surfaces.
+With `control_print_gid` the surfaces are written as an extra GiD mesh: `SafetySlip` with two-node line elements when a two-dimensional surface is present, and a three-node triangle mesh when a three-dimensional surface is present. A triangle-only mesh is named `SafetySlip`; it is named `SafetySlipTriangles` only when a line mesh also exists (`safety_slip_print_gid_mesh()`). Both meshes hold the nodal results `safety_factor`, `safety_factor_local` (tau_mc/|tau|), `safety_sign` (sigma_n) and `safety_sigt` (|tau|). `control_print_gid_safety_slip_critical index -yes` plots only the critical surfaces.
 
 ## Notes
 
-The surface records take the control index of `control_safety_slip`:
+The surface records are read by the `safety_slip_zone_*()` routines in `safety_slip.cc`. They have their own surface indices, independent of the control index of `control_safety_slip`, and every active surface record is evaluated:
 
 | Record | Form |
 |---|---|
@@ -142,7 +142,7 @@ The surface records take the control index of `control_safety_slip`:
 - With `safety_slip_ellipsoide_n` every one of the twelve parameters whose first and last value differ takes m values, all combinations, and every such parameter is also refined in the passes.
 - Passes: with N passes every pass evaluates all surfaces. After a pass the zone of every index, its first and last line or its middles and radii, is replaced by the critical surface so far plus and minus half a step of every parameter, or a quarter of a step after the later passes, with the same number of variations. A grid surface is evaluated again in every pass. The surfaces of all passes are kept.
 - With `safety_slip_set` only the critical surface of every set is flagged in `safety_slip_surface_critical`.
-- Limits: at most 1000 surface zones, at most 10000 sample points per surface and at most 100000 variations per record.
+- Limits: at most 1000 surface zones, at most 10000 sample points per surface and at most 100000 variations for `safety_slip_ellipsoide_n`.
 - A control index without the record evaluates nothing; `-no` turns the evaluation off.
 
 ## Differences with the Professional version

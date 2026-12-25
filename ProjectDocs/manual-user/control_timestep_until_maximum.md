@@ -85,8 +85,9 @@ so index 0 ends there.
 
 ## Notes
 
-- The number of values must equal the number of triples of `control_timestep_until_data`. Another count, and a
-  list of watched items whose length is not a multiple of 3, stop the run with the error on
+- The number of values must equal the number of triples of `control_timestep_until_data`. A mismatch in the
+  maximum count stops the run with the error on `control_timestep_until_maximum`; a mismatch in the minimum
+  count, or a list of watched items whose length is not a multiple of 3, stops with the error on
   `control_timestep_until_minimum`.
 - The comparison is strict: a value equal to the maximum stays in the range.
 - The record is read in `control_timestep_until_reached()` in `top.cc`. The definition is

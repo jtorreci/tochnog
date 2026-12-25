@@ -23,8 +23,11 @@ Two companion records set one dof only, as a linear field in space:
     group_dof_initial_specific_value <group> <value_0> <grad_x> <grad_y> <grad_z>
 
 `<dof>` is a dof name such as `-temp`. The value record holds `value_0` and, optionally,
-one gradient per space dimension. The element nodes take `value_0 + grad . x`. `value_0`
-alone is a constant field. A value count other than 1 or `1 + ndim` is an input error. A
+gradient entries. `value_0` alone is a constant field; with gradients the element nodes
+take `value_0 + grad . x`, using one gradient per space dimension. The check in
+`general()` in `general.cc` accepts a value count of 1 or any count from `1 + ndim` up to
+`1 + MDIM` = 4: in two dimensions counts 1, 3 and 4 are accepted, and gradient entries
+beyond `ndim` are ignored, so only a count of 2 is rejected. A
 `group_dof_initial_specific_number` without its value record stops with
 `Error: group_dof_initial_specific_value is missing for group` followed by the group
 index.
@@ -48,7 +51,7 @@ its ordinary dof history.
 | `dof_0 dof_1 ...` | Past value of each unknown dof, double, no unit. The list has one value per unknown or fewer; the last value repeats for the remaining unknowns. No default: without the record nothing is set. |
 | `dof` | Dof name of `group_dof_initial_specific_number`, one integer value. Must be a defined dof label. No default. |
 | `value_0` | Constant part of the linear field, double, no unit. No default. |
-| `grad_x grad_y grad_z` | Gradient of the linear field, one double per space dimension, in 1/unit length. Optional. Default 0 (constant field). |
+| `grad_x grad_y grad_z` | Gradient of the linear field, one double per space dimension, in 1/unit length. Optional. Default 0 (constant field). Entries beyond `ndim` are ignored. |
 
 ## Example
 

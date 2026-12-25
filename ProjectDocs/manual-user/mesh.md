@@ -27,7 +27,7 @@ mesh -follow_material -follow_material
 
 in a 2D model makes both directions follow the material.
 
-The record is defined as `OPTIONS_MESH` in `db_records_initialize()` in `db_records.cc`: INTEGER, `number_of_space_dimensions` values, no index. `db_number()` in `database.cc` maps the keyword `mesh` to `OPTIONS_MESH`. `top()` in `top.cc` sets the default and the `materi_displacement` rule; `locate()` in `locate.cc` moves the nodes; `node_options_mesh()` in `general.cc` reads the record and applies the per-node `node_mesh` override.
+The record is defined as `OPTIONS_MESH` in `db_records_initialize()` in `db_records.cc`: INTEGER, `number_of_space_dimensions` values, no index. `db_number()` in `database.cc` maps the keyword `mesh` to `OPTIONS_MESH`. `top()` in `top.cc` sets the default and the `materi_displacement` rule; `locate()` in `locate.cc` moves the nodes; `general()` in `general.cc` reads the record and passes it to `node_options_mesh()` in `general.cc`, which reads the per-node `node_mesh` override.
 
 ## Parameters
 

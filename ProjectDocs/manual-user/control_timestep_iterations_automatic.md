@@ -99,7 +99,8 @@ None. The record changes the time steps of the calculation; the steps appear in 
   - `n` below the maximum: the step is kept and the next step is the last one times
     `1 + (wished - n)/8`, at most `maximum_timestep`. With 2 iterations and wished 4 the factor is 1.25.
   - `n` at the maximum: the step is kept, the next step is divided by 4 but not below `minimal_timestep`, and
-    that step is left out of `control_print_history`.
+    the step that reached the maximum, not the following reduced step, is left out of `control_print_history`
+    (`top()` sets `step_history_skip` before `step_close()` in `top.cc`).
   - `n` at the maximum and the step already at `minimal_timestep`: with
     `control_timestep_iterations_automatic_stop -yes` (the default) the run ends with
     "The minimal timestep is reached. The calculation is terminated."; with `-no` the step size stays at
@@ -108,8 +109,8 @@ None. The record changes the time steps of the calculation; the steps appear in 
   the span is not taken (`EPS_DTIME` in `top.cc`), and the unfinished span ends the run with the warning
   "the minimal time step size is reached" unless `control_timestep_iterations_automatic_stop` is `-no`.
 - The record must not swallow the next keyword. A short list ends at the next keyword token.
-- The index of the record needs at least one unknown in the initialization part; the input check of
-  `check_data` (`check_unknowns_are_specified()`) rejects the record otherwise.
+- The index of the record needs at least one unknown in the initialization part; the input check in `check()`
+  in `check.cc` (`check_unknowns_are_specified()`) rejects the record otherwise.
 - The record is read in `top()` in `top.cc`. The definition is `CONTROL_TIMESTEP_ITERATIONS_AUTOMATIC` in
   `db_records.cc` (`db_records_initialize()`), which requires `CONTROL_TIMESTEP` at the same index.
 

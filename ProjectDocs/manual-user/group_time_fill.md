@@ -10,7 +10,7 @@ Activates an element group while its material is gradually filled in.
 
 The factor scales the density, and with it the mass and the gravity load. It also scales the total pore pressure acting on the skeleton, both for the groundflow pressure unknown and for a static phreatic level. Plasticity is ignored while `f < 1`; it becomes active in the step that reaches `birth_filled`.
 
-The record is defined in `db_records.cc` (`GROUP_TIME_FILL`) with item type `DOUBLE_PRECISION`, length 3, data class `GROUP_TIME`, required record `GROUP_TYPE`, and one record per element group. It is read in `group.cc` by `group_time_alive()` and `group_time_fill_factor()`. The factor is used in `elem.cc` (`elem()`), in `materi.cc` (`get_materi_density()` and `materi()`), and in `plasti.cc` (`plasti_rule()`).
+The record is defined in `db_records.cc` (`GROUP_TIME_FILL`) with item type `DOUBLE_PRECISION`, length 3, data class `GROUP_TIME`, required record `GROUP_TYPE`, and one record per element group. It is read in `group.cc` by `group_time_alive()` and `group_time_fill_factor()`. The `elem()` routine in `elem.cc` uses only `group_time_alive()` for the active window; the filling factor is used in `materi.cc` (`get_materi_density()` and `materi()`) and in `plasti.cc` (`plasti_rule()`), not in `elem()`.
 
 ## Syntax
 

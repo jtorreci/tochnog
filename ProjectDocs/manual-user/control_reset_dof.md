@@ -42,7 +42,7 @@ control_reset_value_multi_linear index z_0 value_0 [z_1 value_1 ...]
 
 The value records take the index of the `control_reset_dof` record. The spatial records carry one group of coefficients per space dimension, in the order x, y, z; in two dimensions the z group is left out, in one dimension only the x group is given.
 
-`control_reset_dof` is an INTEGER record of variable length. `control_reset_value_constant`, `_dof_diagram` and the spatial records are DOUBLE PRECISION records of variable length; `control_reset_value_dof` and `_method` are INTEGER records of one value. See `db_records_initialize()` in `db_records.cc`.
+`control_reset_dof` is an INTEGER record of variable length. `control_reset_value_constant` is a DOUBLE PRECISION record of one value (fixed length 1); `_dof_diagram` and the spatial records are DOUBLE PRECISION records of variable length; `control_reset_value_dof` and `_method` are INTEGER records of one value. See `db_records_initialize()` in `db_records.cc` and the default `fixed_length` in `database.cc`.
 
 ## Parameters
 

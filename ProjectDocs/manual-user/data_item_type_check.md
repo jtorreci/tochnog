@@ -15,15 +15,18 @@ When the named item is an INTEGER record, for example `node_bounded` or `element
 error instead of reading the integer values as doubles.
 
 For `post_node`, `post_integrate`, `control_repeat_save`, `control_repeat_until_item` and
-`control_print_element` the run prints two error lines:
+`control_print_element` the run prints three error lines: the explanatory line, the data item line and the
+record line. For `post_node` at index 0:
 
 ```
 Error: a DOUBLE PRECISION data item is required here, not the INTEGER item: node_bounded
 Error detected for data item : post_node
+Error detected for record : 0
 ```
 
-When the record is indexed, `db_error()` in `database.cc` adds a line `Error detected for record : <index>`.
-`post_error_item` and `change_dataitem` stop with the `Error detected for data item : ...` line only.
+`db_error()` in `database.cc` prints the `Error detected for data item` line and, for an indexed record, the
+`Error detected for record : <index>` line. `post_error_item` and `change_dataitem` print those two lines,
+without the explanatory `Error: a DOUBLE PRECISION data item is required here` line.
 
 ## Syntax
 
@@ -97,7 +100,7 @@ end_data
 ```
 
 The run exits normally and stores the sum in `post_node_result`. With `post_node 0 -node_bounded -sum -all` the
-same input stops with the two error lines shown above.
+same input stops with the three error lines shown above.
 
 ## Output
 
@@ -107,7 +110,7 @@ The records that pass the check write their results as usual: `post_node` to `po
 ## Notes
 
 - `post_error_item` and `change_dataitem` check the same condition in `error()` in `error.cc` and in `data()`
-  in `data.cc`; they stop with the `Error detected for data item` line, without the explanatory
+  in `data.cc`; they stop with the data item and record lines, without the explanatory
   `Error: a DOUBLE PRECISION data item is required here` line.
 - An invalid name in one of these records leaves the stored records unchanged; the run stops at the check.
 

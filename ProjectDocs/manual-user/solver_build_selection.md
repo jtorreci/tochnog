@@ -34,8 +34,8 @@ TN_SOLVERS=superlu,suitesparse TN_BIN=tochnog-mine scripts/build_safe.sh --clean
 
 `TN_SOLVERS` is an environment variable of `scripts/build_safe.sh`; `TN_BIN` names the binary it writes,
 `build/<TN_BIN>` (default `tochnog`). The script accepts `--clean` to remove the object files and rebuild
-everything, `TN_SKIP_SUITE=1` to skip its internal test suite, and `TN_CHECK_ONLY=1` to run the suite on an
-existing `build/<TN_BIN>` without compiling.
+everything, `TN_SKIP_UNIT=1` to skip the C++ unit tests after the build, `TN_SKIP_SUITE=1` to skip only its
+internal test suite, and `TN_CHECK_ONLY=1` to run the suite on an existing `build/<TN_BIN>` without compiling.
 
 ## Parameters
 
@@ -45,7 +45,8 @@ existing `build/<TN_BIN>` without compiling.
 | `TN_SOLVERS=minimal` | No optional solver. |
 | `TN_SOLVERS=<list>` | A comma-separated list of `superlu`, `suitesparse`, `amgcl`, `mkl_pardiso`. The build stops when one of them is not installed. |
 | `TN_BIN=<name>` | Name of the binary under `build/`. Default `tochnog`. |
-| `TN_SKIP_SUITE=1` | Build only; the internal test suite is skipped. |
+| `TN_SKIP_SUITE=1` | Skip only the internal test suite; the C++ unit tests still run unless `TN_SKIP_UNIT=1`. |
+| `TN_SKIP_UNIT=1` | Skip the C++ unit tests (`tests/unit`, `scripts/unit_tests.sh`) after the build. |
 | `TN_CHECK_ONLY=1` | Run the internal test suite on the existing `build/<TN_BIN>`; no build. |
 
 | Name | Solver types | Where the build looks | How to install it |

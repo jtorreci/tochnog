@@ -22,8 +22,7 @@ volume_factor_x 4. 2. 8.
 An odd number of values, at least three: x positions and the factor of the interval to their right
 alternate. No index. Double precision.
 
-Geometry: `volume_factor_x 4. 2. 8.` gives factor 1 up to x = 4, factor 2 from x = 4 to x = 8, and factor
-1 beyond x = 8.
+Geometry: `volume_factor_x 4. 2. 8.` gives factor 1 for `x < 4`, factor 2 for `4 <= x < 8` and factor 1 for `x >= 8`.
 
 ## Parameters
 

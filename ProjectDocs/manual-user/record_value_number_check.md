@@ -94,8 +94,10 @@ because the `node` record of node 2 has two values.
   `error()` in `error.cc`, `data()` in `data.cc`, `control_repeat_save_data()` and `repeat()` in
   `repeat.cc`, and the target check in `exit_tn()` in `miscel.cc` for `target_item`.
 - `control_repeat_save` takes sets of three values: name, index and value number.
-- A record that names an INTEGER data item is refused with the type check of
-  [data_item_type_check](data_item_type_check.md) before the value number is read.
+- All the other named routines require a DOUBLE PRECISION record: an INTEGER data item is refused with the type
+  check of [data_item_type_check](data_item_type_check.md) before the value number is read. `target_item` accepts
+  INTEGER as well as DOUBLE_PRECISION records; `exit_tn()` in `miscel.cc` compares the integer value in the same
+  way.
 
 ## Differences with the Professional version
 

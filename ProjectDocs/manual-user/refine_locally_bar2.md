@@ -2,11 +2,11 @@
 
 Local mesh refinement with `control_mesh_refine_locally` supports `-bar2` elements.
 
-**Status:** complete
+**Status:** partial: `-bar3` passes the initial shape check but has no side-list branch, so it falls to the `-tet10` assert/branch.
 
 ## Description
 
-`control_mesh_refine_locally` refines elements locally by splitting the elements around their sides. The element-shape dispatch in `refine_l.cc` (`refine_locally()`) accepts `-bar2`, `-bar3`, `-tria3`, `-tria6`, `-tet4` and `-tet10`; any other element type stops with the error `Error: illegal element for CONTROL_MESH_REFINE_LOCALLY detected.`.
+`control_mesh_refine_locally` refines elements locally by splitting the elements around their sides. The element-shape dispatch in `refine_l.cc` (`refine_locally()`) supports `-bar2`, `-tria3`, `-tria6`, `-tet4` and `-tet10`. Element types outside that list are not supported: the initial check stops with the error `Error: illegal element for CONTROL_MESH_REFINE_LOCALLY detected.` except for `-bar3`, which passes that check but has no side-list branch (see Notes).
 
 For a `-bar2` element the routine inserts a node at the midpoint of the element and replaces the element with two `-bar2` elements. A following correction pass also refines neighbours that received an extra node from a refined element.
 
@@ -26,7 +26,7 @@ control_mesh_refine_locally <index> <percentage>
 |---|---|
 | `index` | Control index; no default. |
 | `percentage` | DOUBLE, 0 to 100: an element is refined when its residue is at or above the quantile that leaves this percentage of the elements; 100 refines all eligible elements. No default. |
-| element shape | `-bar2` is supported, as are `-bar3`, `-tria3`, `-tria6`, `-tet4` and `-tet10`. |
+| element shape | The supported shapes are `-bar2`, `-tria3`, `-tria6`, `-tet4` and `-tet10`. |
 
 ## Example
 
@@ -63,7 +63,9 @@ end_data
 
 ## Notes
 
-The dispatch in `refine_l.cc` (`refine_locally()`) uses a chain of `else if` branches for the element shapes. The supported shapes are `-bar2`, `-bar3`, `-tria3`, `-tria6`, `-tet4` and `-tet10`.
+The dispatch in `refine_l.cc` (`refine_locally()`) uses a chain of `else if` branches for the element shapes. The supported shapes are `-bar2`, `-tria3`, `-tria6`, `-tet4` and `-tet10`.
+
+Warning: `-bar3` is not supported. The initial shape check admits it, but the side-list dispatch duplicates the `-bar2` branch and has no `-bar3` branch, so a `-bar3` element falls through to the `-tet10` assert/branch.
 
 The companion records `control_mesh_refine_locally_unknown` (also accepted as `control_mesh_refine_locally_dof`), `control_mesh_refine_locally_only`, `control_mesh_refine_locally_not`, `control_mesh_refine_locally_geometry`, `control_mesh_refine_locally_minimal_size`, `control_mesh_refine_locally_only_method` and `control_mesh_refine_locally_not_method` select the residue item and the refined elements.
 

@@ -80,7 +80,7 @@ The heat is convected downstream: the middle node 2 reaches `temp` 1. Without th
 - When neither record is set the switch is `-no`. An Eulerian analysis (`mesh -fixed_in_space` with `materi_velocity`) needs an explicit `convection_apply -yes`.
 - On a mesh direction fixed in space, `-yes` stops the run with an error in an analysis with beams, trusses, springs or single-node contact springs (`materi_velocity_integrated`); the message reads `Error: set OPTIONS_CONVECTION to -NO in analysis with ...`.
 - The GNU accepts both the Professional name `convection_apply` and the legacy name `options_convection` for the same record.
-- The artificial diffusion that damps convection wiggles is set by `convection_stabilization` (the record `options_stabilization`): `-no` switches it off, `-maximal` uses maximal diffusion and clamps a `condif_temperature` to its element extremes, and the default uses the Peclet-based diffusion.
+- The artificial diffusion that damps convection wiggles is set by `convection_stabilization` (the record `options_stabilization`): `-no` switches it off; the default and `-maximal` use the same Peclet-based artificial diffusion in `general()` in `general.cc`, and `-maximal` adds a clamp of a `condif_temperature` to its element extremes. It does not mean stronger diffusion.
 
 ## Differences with the Professional version
 

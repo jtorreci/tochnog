@@ -64,7 +64,7 @@ control_timestep 0 1. 1.
 end_data
 ```
 
-The Young's modulus of group 0 has a diagram that would multiply it by 3 at t = 1, but `dependency_apply -no` leaves the value 1000.
+The Young's modulus of group 0 has a diagram that would replace it by 3 at t = 1, because the default `dependency_method` is `-use`, but `dependency_apply -no` leaves the value 1000.
 
 ## Notes
 

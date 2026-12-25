@@ -17,15 +17,16 @@ The record is read by `top()` itself for the introduction message and can be que
 ## Syntax
 
 ```
-tochnog_version <day> <month> <year>
+tochnog_version 0 <day> <month> <year>
 ```
 
-One record, index 0, three integer values: day of the month, month number and year.
+The program writes one record at index 0 with three integer values: day of the month, month number and year.
 
 ## Parameters
 
 | Parameter | Meaning |
 |---|---|
+| `index` | Record index; must be 0. |
 | `day` | Day of the month of the build date, an integer. Written by the program. |
 | `month` | Month of the build date, 1 to 12. Written by the program. |
 | `year` | Four-digit year of the build date. Written by the program. |

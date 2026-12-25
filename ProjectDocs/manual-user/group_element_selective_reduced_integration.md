@@ -29,12 +29,13 @@ part to a single integration point at the element centroid. This record selects 
 The keyword overrides the group integration rule of the affected elements: for an active
 group the full rule becomes the Gauss rule (2x2 for the quad4, 2x2x2 for the hex8).
 
-Scope: linear elasticity only, on bilinear quad4 in 2D and trilinear hex8 in 3D. An
-axisymmetric group, a group with `materi_displacement`, a membrane group for the
-volumetric values, and a group with plasticity, damage or Maxwell chains is not treated:
-the value is dropped and a warning is printed once. `-lambda` needs an isotropic elastic
-material; on another material the calculation stops with an error that names
-`-volumetric` as the alternative.
+Scope: linear elasticity only, on bilinear quad4 in 2D and trilinear hex8 in 3D. The
+record requires an initialized `materi_stress`; without it the record is ignored silently.
+When `materi_stress` is initialized, an axisymmetric group, a group with
+`materi_displacement`, a membrane group for the volumetric values, and a group with
+plasticity, damage or Maxwell chains is not treated: the value is dropped and a warning is
+printed once. `-lambda` needs an isotropic elastic material; on another material the
+calculation stops with an error that names `-volumetric` as the alternative.
 
 The value `-both` was removed. An input with `-both` stops with
 `group_element_selective_reduced_integration -both was removed; use -lambda (elastic, bending-dominated) or -volumetric (general) instead.`
@@ -110,7 +111,9 @@ No warning is printed, so the keyword is active; the vertical velocity at the ti
   applies to the element and returns the active part; `materi()` in `materi.cc` splits
   the material matrix and assembles the reduced part; `pol()` in `polynom.cc` switches
   the full rule to Gauss. The metadata is in `db_records.cc`; `-both` is rejected in
-  `input.cc`.
+  `input.cc`. `sri_active()` returns 0 when `materi_stress` is not initialized, so the
+  record is then ignored without a warning; the warning from `materi()` is printed once
+  for the other unsupported cases.
 - The shear-only value `-yes` on the hex8 leaves zero-energy modes (twist modes of the
   isolated element and section-warping modes of a mesh); `-volumetric` and `-lambda` do
   not. The quad4 has no zero-energy mode for any value.
