@@ -21,7 +21,7 @@ Neither record takes an index. `control_print_mesh_dof` also accepts the GNU spe
 ## Parameters
 | Parameter | Meaning |
 |---|---|
-| `dof_label` | Negative dof label such as `-disy`, resolved to a position in `node_dof`. When the node has derivative dofs, the position is divided by the derivative count `nder`. |
+| `dof_label` | Negative dof label such as `-disy`, resolved through the `DOF_LABEL` table to a position in the `node_dof` vector of the node. The position is divided by the derivative count `nder` only when the record holds the primary unknowns alone, and that never changes it: with derivative dofs the record is longer and the division is skipped. |
 | `part` | Nonnegative zero-based position in `node_dof`. |
 | `geometry_item` | First value of the optional geometry record: the negative keyword of a geometry record. A nonzero value enables the filter. |
 | `geometry_index` | Second value of the optional geometry record: the integer index of that geometry record. |

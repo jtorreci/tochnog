@@ -71,7 +71,7 @@ A line contains the `ndim` nodal coordinates followed by the value: each real nu
 ## Notes
 Record metadata is defined in `db_records.cc` `db_records_initialize()`: `control_print_node` is a variable-length `INTEGER` record of class `CONTROL` with no required parent.
 
-`top.cc` `top()` calls `print_node.cc` `print_node( icontrol, ival, nval )` when the record is active at the control index. The routine validates the record name prefix and type, expands the parts into file names and value positions, collects the active nodes (applying the geometry filter), applies the optional sort, and writes each file with truncation.
+`top.cc` `step_close()` calls `print_node.cc` `print_node( icontrol, ival, nval )` when the record is active at the control index. The routine validates the record name prefix and type, expands the parts into file names and value positions, collects the active nodes (applying the geometry filter), applies the optional sort, and writes each file with truncation.
 
 ## Differences with the Professional version
 The file name of numeric parts is a GNU choice (`<record>_<part>.<index>` with a four-digit index); the manual only shows the label form. See [PRINT-DECISIONS](../DIVERGENCES-PROFESSIONAL.md).

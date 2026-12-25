@@ -7,12 +7,12 @@
 ## Description
 The record sorts the output of [control_print_node](control_print_node.md) at the same control index. One integer token selects the key:
 
-- `-angle` sorts by the angle written by [control_print_node_angular](control_print_node_angular.md); it is accepted only when that record is active at the same index.
-- `-x` sorts by the x coordinate in any dimension.
+- `-angle` sorts by the angle written by [control_print_node_angular](control_print_node_angular.md); it is accepted only when that record is active at the same index, and then it is the only accepted token.
+- `-x` sorts by the x coordinate in any dimension; it is accepted only when the angular record is not active.
 - `-y` sorts by the y coordinate in 2D and 3D; it is an error in 1D.
 - `-z` sorts by the z coordinate in 3D only; it is an error in 1D and 2D.
 
-Any other token, `-angle` without an active angular record, and `-y` or `-z` in a dimension that lacks the coordinate are input errors. When the record is absent, the nodes are written in node-number order.
+Any other token, `-angle` without an active angular record, `-x`, `-y` or `-z` with an active angular record, and `-y` or `-z` in a dimension that lacks the coordinate are input errors. When the record is absent, the nodes are written in node-number order.
 
 The sort uses the `node` coordinates of each active node and is ascending and stable: nodes with equal keys keep their node-number order. The implementation is an insertion sort over a precomputed key array.
 
@@ -26,7 +26,7 @@ One sort token.
 | Parameter | Meaning |
 |---|---|
 | `index` | Integer control index of the parent `control_print_node`. |
-| `sort_method` | `-angle` with an active angular record, `-x` in any dimension, `-y` in 2D or 3D, `-z` in 3D. |
+| `sort_method` | `-angle` when the angular record is active at the same index; otherwise `-x` in any dimension, `-y` in 2D or 3D, `-z` in 3D. |
 
 ## Example
 A unit square whose node numbers are not ordered by `y`: node 1 is at `(0, 1)`, node 2 at `(0, 0)`, node 3 at `(1, 1)` and node 4 at `(1, 0)`. Without sort the file starts with node 1; with `-y` the two nodes at `y = 0` come first and the two nodes at `y = 1` come last.

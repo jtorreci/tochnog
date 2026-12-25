@@ -78,7 +78,7 @@ The `x`, `y` and `z` components are global plot components: the vector is drawn 
 ## Notes
 Record metadata is defined in `db_records.cc` `db_records_initialize()`: `control_print_materi_stress_force` is a single `INTEGER` value of class `CONTROL`, with no required parent record.
 
-`top.cc` `top()` calls `print_materi_stress_force.cc` `print_materi_stress_force( icontrol, method )` when the record is active at the control index. The routine requires an active `post_calcul` record at index 0 with a `-force` block of at least the full item count returned by `calcul_force.cc` `post_calcul_materi_stress_force_items()` (9 in 2D, 16 in 3D); otherwise it returns without writing. The values are read from `NODE_DOF_CALCUL` in a compacted `VERSION_PRINT` copy of the database.
+`top.cc` `step_close()` calls `print_materi_stress_force.cc` `print_materi_stress_force( icontrol, method )` when the record is active at the control index. The routine requires an active `post_calcul` record at index 0 with a `-force` block of at least the full item count returned by `calcul_force.cc` `post_calcul_materi_stress_force_items()` (9 in 2D, 16 in 3D); otherwise it returns without writing. The values are read from `NODE_DOF_CALCUL` in a compacted `VERSION_PRINT` copy of the database.
 
 ## Differences with the Professional version
 None known.

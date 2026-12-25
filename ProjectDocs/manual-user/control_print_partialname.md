@@ -66,7 +66,7 @@ For every matched record, one line per active index that passes the filter: the 
 ## Notes
 Record metadata is defined in `db_records.cc` `db_records_initialize()`: `control_print_partialname` is a variable-length `INTEGER` record of class `CONTROL` with no required parent.
 
-`top.cc` `top()` calls `print_db.cc` `print_partialname( icontrol, version, ival, nval )` when the record is active at the control index. The routine loops over every registered data item (`idat`), compares its registered name with each prefix by `strncmp`, and for each match prints the active indices that pass `print_filter`. A nonnegative value in `ival` is rejected with `db_error( CONTROL_PRINT_PARTIALNAME, icontrol )`.
+`top.cc` `step_close()` calls `print_db.cc` `print_partialname( icontrol, version, ival, nval )` when the record is active at the control index. The routine loops over every registered data item (`idat`), compares its registered name with each prefix by `strncmp`, and for each match prints the active indices that pass `print_filter`. A nonnegative value in `ival` is rejected with `db_error( CONTROL_PRINT_PARTIALNAME, icontrol )`.
 
 ## Differences with the Professional version
 None known.

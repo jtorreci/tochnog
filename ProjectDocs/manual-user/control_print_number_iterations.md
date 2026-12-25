@@ -7,7 +7,7 @@
 ## Description
 With the value `-yes`, the program writes one line to standard output at every equilibrium iteration of a time step. This is useful in large calculations, where the progress of the iterations can be followed without opening result files.
 
-The record is indexed like the other control records: the switch is read for the current control index inside the equilibrium loop. The default, when the record is absent, is `-no`. Any value other than `-yes` prints nothing; no other value is rejected.
+The record is indexed like the other control records: the switch is read for the current control index just before the equilibrium loop, and the counter is printed inside the loop. The default, when the record is absent, is `-no`. Any value other than `-yes` prints nothing; no other value is rejected.
 
 The output is a monitor only. No file is written and no data item is stored. It is not the `-inverse_iteration_number` data item, which stores the iteration count of a finished step.
 
@@ -64,7 +64,7 @@ control_print_number_iterations: time <time> iteration <iteration>
 ## Notes
 Record metadata is defined in `db_records.cc` `db_records_initialize()`: `control_print_number_iterations` is a single-value `INTEGER` record of class `CONTROL` with no required parent.
 
-The record is read in `top.cc` `top()`, inside the equilibrium iteration loop of the time step: `db_get_if_exists( CONTROL_PRINT_NUMBER_ITERATIONS, icontrol, &print_number_iterations, ldum )` with a local default of `-NO`, followed by the print when the value is `-YES`. Because the loop condition does not validate other tokens, a value other than `-yes` produces no output and no error.
+The record is read in `top.cc` `top()`, just before the equilibrium iteration loop of the time step: `db_get_if_exists( CONTROL_PRINT_NUMBER_ITERATIONS, icontrol, &print_number_iterations, ldum )` with a local default of `-NO`. The print itself is inside the loop and happens when the value is `-YES`. Because the loop condition does not validate other tokens, a value other than `-yes` produces no output and no error.
 
 ## Differences with the Professional version
 None known.

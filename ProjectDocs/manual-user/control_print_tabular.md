@@ -51,19 +51,21 @@ control_timestep 20 0.1 0.2
 control_print_tabular 20 -yes
 end_data
 ```
-The run writes `<base>20.csv` with two appended result rows per node and, when SQLite is compiled in, `<base>20.sqlite`.
+The run writes `<base>20.csv`, that is `example120.csv` for the file `example1.dat`, with two appended result rows per node and, when SQLite is compiled in, the sibling `example120.sqlite`.
 
 ## Output
 ### CSV
 The file name is the input file name without extension, followed by the control index in decimal without padding and `.csv`. When the file does not exist, the first print creates it and writes the header; if it already exists, also from an earlier run, the header is not repeated and the new rows are appended. Remove the file before a run to start a clean series.
 
-The first two columns are `node` and `t`. The remaining columns follow the declared primary unknowns:
+The first two columns are `node` and `t`. The remaining columns follow the declared primary unknowns. The exporter walks the slots of the node dof vector one by one, and every slot contributes its own block of columns:
 
-- a scalar dof contributes one column with its name;
-- a vector dof contributes `ndim` columns `<name>_0`, `<name>_1`, ...;
-- a matrix dof contributes nine columns `<name>_00` to `<name>_22`, always in 3x3 order even in 2D.
+- a scalar slot contributes one column named with the label of the slot;
+- a vector slot contributes `ndim` columns `<label>_0` to `<label>_<ndim-1>`, where `<label>` is the label of that slot;
+- a matrix slot contributes nine columns `<label>_00` to `<label>_22`, in 3x3 order even in a two-dimensional model, where `<label>` is the label of that slot.
 
-The column name of a matrix dof uses the base label of the dof, not the label of an individual tensor component. For a stress tensor the label is `sigxx`, so the columns are `sigxx_00` to `sigxx_22`; `sigyy_11` is never produced. If at least one matrix dof exists, five more columns follow: `vmises`, `tresca`, `sig1`, `sig2`, `sig3`, computed from the first matrix dof by `calc_derived()` in `derived.cc`. Principal stresses are sorted in descending algebraic order, `tresca` is `sig1 - sig3`, and all five values are zero when the stress tensor is zero.
+A dof declared as a vector or as a matrix therefore contributes one block per slot, not one block per dof. The velocity dof of the example has the slots `velx` and `vely`, and both are marked as vectors, so the columns are `velx_0`, `velx_1`, `vely_0` and `vely_1`. The stress dof has the slots `sigxx`, `sigxy`, `sigxz`, `sigyy`, `sigyz` and `sigzz`, and all six are marked as matrices, so the columns are `sigxx_00` to `sigxx_22`, `sigxy_00` to `sigxy_22`, `sigxz_00` to `sigxz_22`, `sigyy_00` to `sigyy_22`, `sigyz_00` to `sigyz_22` and `sigzz_00` to `sigzz_22`. The column `sigyy_11` is produced.
+
+If at least one matrix dof exists, five more columns follow: `vmises`, `tresca`, `sig1`, `sig2`, `sig3`, computed from the first matrix slot by `calc_derived()` in `derived.cc`. Principal stresses are sorted in descending algebraic order, `tresca` is `sig1 - sig3`, and all five values are zero when the stress tensor is zero.
 
 Each row carries the original input node number and the current time.
 
