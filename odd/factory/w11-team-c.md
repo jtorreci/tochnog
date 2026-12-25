@@ -155,3 +155,10 @@ odd/factory/w11-team-c.md
   the complete diff. Parent-rerun checks: strict pages 10/0 errors, examples 10/0 failed, Professional overlap
   10/0. Source review confirmed the absolute-pressure Poisson power law and the elastic-factor application order.
   This is the second ten-page slice boundary in the feature-branch chain.
+- coder progress 2026-12-25 19:11 commit e52baa7f: delegated pages 21-30 and reviewed the complete diff.
+  Replaced a worker example that used Blatz-Ko on the Besseling page; the actual Besseling example now runs.
+  Parent-rerun checks: strict pages 10/0 errors, examples 10/0 failed, Professional overlap 10/0. Third slice
+  boundary recorded. Out-of-scope issues for the orchestrator: the user README still combines linear and volume
+  expansion in the linear entry, and `materi_elasti_young_power_apply.md` retains non-canonical Spanish headings.
+  The worker also reported scratch files under `/tmp`, contrary to the factory scratch rule; no such files are in
+  the worktree, and later worker instructions require the team scratch directory explicitly.
