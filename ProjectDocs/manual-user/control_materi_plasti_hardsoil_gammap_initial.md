@@ -1,51 +1,82 @@
 # control_materi_plasti_hardsoil_gammap_initial
 
+Adds an initial hardening contribution that places a hardening-soil material on its yield surface.
+
+**Status:** complete
+
 ## Description
 
-`control_materi_plasti_hardsoil_gammap_initial` (manual Professional
-6.146) adds an **extra initial contribution to gamma_p** exactly such
-that the hardsoil yield function is zero-valued at the initial stress
-state. This is convenient to start a calculation with deviatoric
-stresses which would be OUTSIDE the yield surface without this extra
-contribution (the HS surface passes through `q = 0` at `gamma_p = 0`:
-any initial deviatoric stress is outside).
+Use this control when the initial stress of a hardening-soil group has a deviatoric component. Without an
+initial contribution, that stress can lie outside the yield surface and cause an immediate plastic return.
+With `-yes`, the first step at the selected control index computes the contribution from the initial stress
+and adds it to the hardening variable in later yield evaluations. The default is `-no`.
 
-With the switch set to `-yes`, the first timestep of the
-`control_timestep` record with the same index computes
+The value is stored as `element_intpnt_materi_plasti_hardsoil_gammap_initial`. The current implementation
+stores one value per element.
 
-```
-gamma_p_extra = q/(E50*(1 - q/qa)) - 2*q/Eur
-```
-
-at the INITIAL stress state (i.e. the value of the yield function at
-`gamma_p = 0`), stores it in the record
-`element_intpnt_materi_plasti_hardsoil_gammap_initial` and adds it to
-`gamma_p` inside the hardsoil yield function from then on. The initial
-state is then ON the surface (`f = 0`) and no initial plastic return
-occurs.
-
-Default switch is `-no`.
-
-## Uso
+## Syntax
 
 ```
-control_materi_plasti_hardsoil_gammap_initial 0  -yes
+control_materi_plasti_hardsoil_gammap_initial index switch
 ```
 
-## Parámetros
+The record belongs in the data part. `index` selects the corresponding `control_timestep` index.
 
-| # | Parameter | Meaning |
-|---|-----------|---------|
-| 1 | switch | `-yes` creates the extra initial gamma_p, `-no` does nothing (default) |
+## Parameters
 
-## Validation
+| Parameter | Meaning |
+|---|---|
+| `index` | Integer control index. It must match the timestep for which the initialization is requested. |
+| `switch` | `-yes` computes the initial contribution once; `-no` leaves the hardening state unchanged. Default: `-no`. |
 
-- `mhardsoil_gp0` (initial deviatoric stress `sigxx = -2`, no loading,
-  control `-yes`): `gamma_p_extra = 2/(1000*(1-2/38.49)) - 4/3000 =
-  0.0007763` EXACT in `element_intpnt_materi_plasti_hardsoil_gammap_initial`,
-  the yield function is zero at the start, the initial stress stays
-  `sigxx = -2.0` EXACT and `kappa` stays 0.
-- `mhardsoil_gp0_off` (A/B without the control): the same state is
-  outside the surface, the return relaxes the deviatoric stress fully
-  (`sigxx -> -0.66677`, = Professional 02-08-2026 since C157,
-  2026-12-08; gamma_p is computed from the hardsoil plastic strain).
+## Example
+
+This oedometer model starts from zero stress, so the computed initial contribution is zero. The same input
+form applies to a model with nonzero initial stresses.
+
+```tochnog
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_velocity_integrated
+materi_strain_total
+materi_strain_plasti
+materi_plasti_hardsoil_history
+materi_stress
+materi_strain_plasti_hardsoil
+end_initia
+node 1 0 0
+node 2 1 0
+node 3 0 1
+node 4 1 1
+element 1 -quad4 1 2 3 4
+group_type 0 -materi
+group_materi_memory 0 -updated
+group_materi_density 0 1.
+group_materi_elasti_hardsoil 0 1000. 100. 0.3 0.5 3000. 100. 0.3
+group_materi_plasti_hardsoil 0 0.523599 10. 0. 0.9
+bounda_dof 0 -ra 1 2 -ra -vely
+bounda_dof 1 -ra 1 3 -ra -velx
+bounda_dof 2 -ra 3 4 -ra -vely
+bounda_time 2 -0.001
+control_materi_plasti_hardsoil_gammap_initial 0 -yes
+control_timestep 0 0.05 0.2
+control_timestep_iterations 0 8
+end_data
+```
+
+Inspect `element_intpnt_materi_plasti_hardsoil_gammap_initial` to see the stored contribution.
+
+## Notes
+
+The formula uses the initial deviatoric stress and the hardening-soil moduli in `stress.cc` `set_stress()`;
+`plasti.cc` `plasti_rule()` consumes the stored value. The control registration is in `db_records.cc`.
+
+## Differences with the Professional version
+
+None known.
+
+## See also
+
+- [group_materi_elasti_hardsoil](group_materi_elasti_hardsoil.md)
+- [group_materi_plasti_hardsoil](group_materi_plasti_hardsoil.md)

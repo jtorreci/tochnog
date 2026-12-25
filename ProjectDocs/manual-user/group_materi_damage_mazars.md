@@ -1,104 +1,95 @@
 # group_materi_damage_mazars
 
+Defines the six parameters of the isotropic Mazars damage law.
+
+**Status:** complete
+
 ## Description
 
-Isotropic damage law of Mazars for concrete-like materials under uniaxial
-tension/compression. The scalar damage variable `d` (0 = virgin, 1 = fully
-damaged) is a history variable (`materi_damage`), so damage is permanent and
-monotonic.
+The Mazars law represents loss of stiffness in concrete-like materials. Positive principal elastic strains
+drive an equivalent strain. Below `eps0` the material remains elastic; above it, separate exponential laws
+evaluate tensile and compressive damage and combine them with the weighting exponent `beta`.
 
-The damage is driven by the equivalent strain `epseq`, computed from the
-principal elastic strains and the stress triaxiality `gamma`:
+Damage is stored as material history and cannot decrease. The stress is scaled by `1 - d`, where `d = 0` is
+the undamaged state and `d = 1` is complete loss of stiffness. Enable `materi_damage` to retain this state and
+`materi_strain_elasti`, `materi_strain_total` and `materi_stress` when the corresponding output is required.
 
-```
-epseq = gamma * sqrt(sum of positive principal elastic strains^2)
-gamma  = -sqrt(sum(sigma_-^2)) / sum(sigma_-)      (compressive triaxiality)
-```
-
-Once `epseq > eps0` the damage grows with the Mazars exponentials for tension
-(`at, bt`) and compression (`ac, bc`):
+## Syntax
 
 ```
-dt = 1 - (eps0/epseq)*(1-at) - at*exp(-bt*(epseq-eps0))
-dc = 1 - (eps0/epseq)*(1-ac) - ac*exp(-bc*(epseq-eps0))
-alpha = epseq^2 / epssiz^2                          (brittleness index)
-d  = dt*alpha^beta + dc*(1-alpha)^beta
+group_materi_damage_mazars group eps0 at bt ac bc beta
 ```
 
-`d` never decreases (`new_damage = max(new_damage, old_damage)`), and the
-stress is `(1-d)` times the effective (undamaged) stress, which is kept per
-integration point (manual Professional 2.2.5; before 2026-09-29 the damage
-compounded every step, see `materi_damage_effective_stress.md`). `gamma` is
-evaluated with the effective stress components xx, xy, xz (not the
-principal stresses), as in the Professional. With two or three positive
-principal strains the damage differs from the Professional, which uses a
-non-standard equivalent strain (see "Differences with the Professional
-version").
-
-Useful for cracking/failure of concrete, mortar, rock and other quasi-brittle
-materials.
-
-Requires `materi_stress`, `materi_damage`, `materi_strain_elasti`,
-`materi_strain_total`, and a velocity formulation.
-
-## Usage
-
-```
-group_materi_damage_mazars <element_group>  eps0 at bt ac bc beta
-```
+Angles are not involved; all six values are floating-point model parameters in a consistent unit system.
 
 ## Parameters
 
 | Parameter | Meaning |
-|-----------|---------|
-| `eps0` | Damage threshold strain (below it the material is elastic). |
-| `at` | Post-peak exponential coefficient in tension. |
-| `bt` | Post-peak exponential rate in tension. |
-| `ac` | Post-peak exponential coefficient in compression. |
-| `bc` | Post-peak exponential rate in compression. |
-| `beta` | Brittleness exponent weighting tension vs compression damage. |
+|---|---|
+| `group` | Integer material element-group index. |
+| `eps0` | Dimensionless damage-threshold strain. Values below it produce no new damage. |
+| `at` | Dimensionless tensile damage coefficient. |
+| `bt` | Tensile exponential rate, in inverse strain units. |
+| `ac` | Dimensionless compressive damage coefficient. |
+| `bc` | Compressive exponential rate, in inverse strain units. |
+| `beta` | Dimensionless exponent controlling the tension/compression combination. |
+
+The law is inactive when the record is absent; its six values have no individual defaults.
 
 ## Example
 
-```
-materi_stress
-materi_damage
+A one-dimensional bar is stretched beyond the damage threshold. Damage evolves only during control index 0;
+the second control index holds it fixed.
+
+```tochnog
+echo -no
+number_of_space_dimensions 1
+materi_velocity
+materi_displacement
 materi_strain_elasti
 materi_strain_total
-...
-group_materi_elasti_young 0  23400.e6
-group_materi_damage_mazars 0  2.6e-4  1.  15000.  1.2  649.  1.05
-group_materi_memory 0 -updated_without_rotation
+materi_stress
+materi_damage
+end_initia
+node 1 0
+node 2 1
+element 1 -bar2 1 2
+group_type 0 -materi
+group_materi_elasti_young 0 23400.e6
+group_materi_damage_mazars 0 2.6e-4 1. 15000. 1.2 649. 1.05
+group_materi_memory 0 -total_linear
+bounda_dof 0 1 -velx
+bounda_time 0 0. 0. 100. 0.
+bounda_dof 1 2 -velx
+bounda_time 1 0. 1. 100. 1.
+control_timestep 0 1.e-5 3.e-4
+control_timestep 1 1.e-5 3.e-4
+materi_damage_apply -no
+control_materi_damage_apply 0 -yes
+target_item 0 -node_dof 2 -dam
+target_value 0 0.451188 1.e-5
+end_data
 ```
 
-This is the `damage1.dat` regression test (uniaxial extension, damage growth).
+The target check reads the scalar damage variable `dam` at the loaded node.
+
+## Output
+
+The `materi_damage` field contains the irreversible damage history. Constitutive updates use the
+integration-point value; nodal output is recovered from those values.
+
+## Notes
+
+`db_records.cc` defines the six-value record. `damage.cc` `damage()` computes the equivalent strain and the
+new damage, and `stress.cc` `set_stress()` applies the stiffness reduction.
 
 ## Differences with the Professional version
 
-- **Mazars equivalent strain** (deliberate divergence, class A, project
-  decision 2026-10-12; BACKLOG C7). GNU: manual 2.2.5, eps_eq =
-  sqrt(sum <eps_i>+^2) of the positive principal strains (hex8
-  diag(2e-4,-3e-4,1e-4): dam 0.28610207515). Professional 02-08-2026:
-  accumulates them in ascending order as s = 2 s + eps^2 (weights 4, 2, 1;
-  the 2014 accumulation defect the GNU fixed on 2026-08-10): dam 0.36409.
-  It differs whenever two or three principal strains are positive, also
-  through a von Mises + damage path (bar with `vonmises 3e6`: GNU dam
-  0.925365, eppxx 1.87868e-4; Professional 0.96946, 1.368e-4). Guard
-  tests `test-2026/damage_mazars_eq_two_positive1`,
-  `damage_mazars_vonmises1`. Index:
-  [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
-- The triaxiality factor gamma is built from the xx, xy, xz stress
-  components in both codes (not objective: a compressive xx with xy or xz
-  shear gives an orientation-dependent `dam`). Same in the Professional,
-  so not a divergence; noted in BACKLOG C7, no fix planned.
+- [Mazars equivalent strain](../DIVERGENCES-PROFESSIONAL.md): this program forms equivalent strain from the Euclidean norm of the
+  positive principal elastic strains. The Professional uses a different ordered accumulation, so results
+  differ when two or three principal strains are positive, including combinations with plasticity.
 
-## Integration-point state (C68, 2026-10-12)
+## See also
 
-`materi_damage` is kept per integration point between steps (Professional manual
-4.10), as the hardening parameter `kap`. The node values printed by
-`node_dof` are a recovery (averaging) of the integration-point values
-with the same weights as the strains; the constitutive update always
-uses the integration-point value. Before 2026-10-12 GNU fed the averaged
-node value back into the update, which smeared the history across
-elements (up to 19 % off the Professional in the reactions of a small
-damage test).
+- `materi_damage`
+- `control_materi_damage_apply`
