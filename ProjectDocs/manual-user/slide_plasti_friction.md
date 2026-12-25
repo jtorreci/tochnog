@@ -22,13 +22,16 @@ stays a member.
 ## Syntax
 
 ```
-slide_geometry         index -<geometry>
+slide_geometry         index -<geometry> <geometry_index>
 slide_stiffness        index <kn> <kt>
 slide_plasti_friction  index <phi> <c>
 ```
 
-The index of the friction record is the index of the slide geometry it belongs to. `slide_stiffness` is optional:
-without it the legacy penalty law of [slide_geometry](slide_geometry.md) is used and the friction cap does not
+The index is the slide geometry index: the three records that belong to the
+same slide carry the same index. `slide_geometry` takes the geometry item name
+and its index after it. `slide_stiffness` is optional: without
+`slide_stiffness` and without `slide_damping` the legacy penalty law of
+[slide_geometry](slide_geometry.md) is used and the friction cap does not
 apply.
 
 ## Parameters
@@ -102,6 +105,12 @@ Per slide node the program writes:
 No known differences in the friction law. The cap uses the magnitude of the normal force, and an absent
 `slide_plasti_tension` means no tension limit, as the Professional does. The slide damping law differs; see
 [slide_damping](slide_damping.md).
+
+- Without `slide_stiffness` and without `slide_damping` the GNU slides on the
+  legacy penalty law of [slide_geometry](slide_geometry.md), a rigid
+  frictionless wall, while the Professional applies no constraint at all from
+  `slide_geometry` alone. See the `SLIDE-GEOMETRY-RIGID-WALL` row of
+  [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
 
 ## See also
 

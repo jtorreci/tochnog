@@ -123,8 +123,9 @@ from 207 to 220.875.
 ## Notes
 
 - The two history variables live in the same dof block as
-  `materi_history_variables`; only one history initialization can be
-  declared.
+  `materi_history_variables`: a second history initialization in the same
+  input replaces the dof index of the first, so declare only one (only the
+  bonded-soil Cam clay history is refused with another).
 - The dof names are the same names the Professional uses, so
   `-cchis0` and `-cchis1` work in `target_item`,
   `post_point_dof`, plot filters and control resets.

@@ -29,8 +29,9 @@ read from `hyhis0` and the structure from `hyhis4`. Slots 1, 2, 3, 5, 6
 and 7 are written by the law for post-processing only and are not read
 back.
 
-The variables use the same dof block as `materi_history_variables`. Only
-one history initialization can be declared in an input. The group records
+The variables use the same dof block as `materi_history_variables`: a second
+history initialization in the same input replaces the dof index of the
+first, so declare only one. The group records
 of the hypoplastic laws accept either this record or
 `materi_history_variables`, and require `materi_stress`.
 

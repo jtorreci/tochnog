@@ -34,7 +34,10 @@ incremental laws (`camclay_incremental`, `tskh`, `aitskh`) and the
 nonlocal viscoplastic groups, which take two iterations by design.
 
 The return counts as converged when the value of the yield function
-falls below 1e-6, in the units of the calculation. For the laws written
+falls below 1e-6, in the units of the calculation. A viscoplastic return
+is accepted when its multiplier solves the rate law of the step,
+`|lambda - rate| <= 1e-10 (|lambda| + |rate|)`; its stress may then stay
+outside the yield surface. For the laws written
 in principal stresses (`mohr_coul`, `mohr_coul_hardening_softening`,
 `mohrcoul`, `tension`, `compression`, `stress`, and the apex of
 `druckprag` and `matsuokanakai`) the tolerance is at least 1e-9 times

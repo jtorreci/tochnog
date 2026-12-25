@@ -12,8 +12,9 @@ cut-off are not read, so a model runs as if those records were absent. It is
 useful to compare a model with and without its tension limit without editing
 the group records.
 
-The switch is tested in `plasti_rule()` in `plasti.cc` and in the two tension
-branches of `set_stress()` in `stress.cc` (the tension part of the cone laws
+The switch is tested in `plasti_rule()` (`plasti.cc`), in
+`multi_surface_dir()`, `materi_direct_full_mc()` and
+`materi_direct_cutoff()` (`stress.cc`: the tension part of the cone laws
 and the direct cut-off). With `-no` these records have no effect:
 
 - `group_materi_plasti_tension` (the principal-stress tension yield surface)

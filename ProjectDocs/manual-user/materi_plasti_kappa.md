@@ -110,9 +110,10 @@ yield stress has grown from 24.3 to about 25.5 along the diagram.
 - Within a time step the yield and flow rules that depend on `kap` use
   its value from the previous global iteration at the integration
   point, as the Professional does; at convergence this is the
-  end-of-step value. The hardening-soil law uses the value updated
-  inside its own return, so its result does not depend on the number of
-  global iterations.
+  end-of-step value. The hardening-soil law does not read `kap`: it
+  forms its hardening variable from its own plastic strain dof of
+  `materi_strain_plasti_hardsoil`, so its result does not depend on the
+  number of global iterations.
 - The other plastic state dofs (`kapsh`, `c1his`, `rho`, `dam`) are
   integration-point states as well.
 

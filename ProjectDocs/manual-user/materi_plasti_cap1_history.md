@@ -53,7 +53,7 @@ The record takes no index and no value; it adds one scalar dof.
 
 The initial value is given in the `node_dof` records. The dofs keep
 their order of declaration in the initialization part, and with
-`derivatives` every dof occupies `1 + ndim` slots, so the record holds
+`derivatives` every dof occupies `2 + ndim` slots, so the record holds
 one value per unknown slot:
 
 ```
@@ -131,9 +131,9 @@ cap.
 
 - The dof is kept per integration point and recovered to the nodes for
   output only; after each step the nodal value is set to `-|c1his|`.
-- The record needs `materi_stress`. The data check of
-  `group_materi_plasti_cap1` also requires the record itself, so a cap1
-  group without it stops at the input check.
+- The data check of `group_materi_plasti_cap1` requires
+  `materi_stress`, `materi_strain_plasti` and this record, so a cap1
+  group without them stops at the input check.
 - At `pc = 0` the cap has no size; give an initial value that reflects
   the preconsolidation of the material.
 

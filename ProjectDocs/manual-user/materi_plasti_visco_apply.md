@@ -11,8 +11,9 @@ rate laws of the input: the plastic return becomes rate independent, as in a
 model without viscoplastic records. It is useful to compare a rate-dependent
 model with its rate-independent twin without editing the group records.
 
-The switch is tested at the start of `set_stress()` in `stress.cc`, which
-clears the viscoplastic flag and the per-model selection. With `-no` these
+The switch is tested in `set_stress()` (`stress.cc`), after the
+viscoplastic group records have been read: a `-no` clears the viscoplastic
+flag and the per-model selection. With `-no` these
 records have no effect:
 
 - `group_materi_plasti_visco_power` (power law, `eta p` and an optional

@@ -81,7 +81,7 @@ end_data
 
 The elongation of the truss is 0.028, so the relative elongation is 0.014,
 and the diagram gives the force 12. The same truss with a linear stiffness
-of 100 would carry the force 14.
+of 100 would carry the force 1.4.
 
 ## Notes
 

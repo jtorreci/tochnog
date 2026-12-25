@@ -121,8 +121,9 @@ once.
 - The per-model form of the same law,
   `group_materi_plasti_visco_exponential_name` and
   `group_materi_plasti_visco_exponential_values`, is not accepted by the
-  Professional;
-  see [group_materi_plasti_visco_exponential_name](group_materi_plasti_visco_exponential_name.md).
+  Professional; see the `VISCO-EXPONENTIAL-NAME` row of
+  [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md) and
+  [group_materi_plasti_visco_exponential_name](group_materi_plasti_visco_exponential_name.md).
 
 ## See also
 

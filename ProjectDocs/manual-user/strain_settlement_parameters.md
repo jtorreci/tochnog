@@ -26,12 +26,13 @@ The record is read in the data part, after the mesh and the material groups.
 ## Syntax
 
 ```
-strain_settlement_parameters  <time_global_start> <time_plus> <Ar> <t_ref> <n> <lateral_factor>
-strain_settlement_element_group  <group> ...
+strain_settlement_parameters  <index> <time_global_start> <time_plus> <Ar> <t_ref> <n> <lateral_factor>
+strain_settlement_element_group  <index> <group> ...
 ```
 
-`strain_settlement_parameters` takes no index and six values. The element group record is optional: without it the
-creep acts on every element group.
+`strain_settlement_parameters` takes one index and six values; the calculation
+reads them at index 0. The element group record is optional and indexed too:
+without it the creep acts on every element group.
 
 ## Parameters
 
@@ -97,10 +98,12 @@ produced by the creep law; without the record it is 0.
   present, and from `time_global_start` otherwise. The same activation time is used for every element.
   `mesh_activate_gravity_time_strain_settlement` is accepted in the input but not read by the calculation.
 - A parameter can be made to depend on a dof value through the records
-  `strain_settlement_diagram dof_0 value_0 ...`, `strain_settlement_diagram_dof <dof>` and
-  `strain_settlement_diagram_number <n>`. The dof is read at the first node of the element, the table gives the
-  parameter value, and `n` selects the parameter: 1 = `time_plus`, 2 = `Ar`, 3 = `t_ref`, 4 = `n`,
-  5 = `lateral_factor`.
+  `strain_settlement_diagram <index> dof_0 value_0 ...`,
+  `strain_settlement_diagram_dof <index> <dof>` and
+  `strain_settlement_diagram_number <index> <n>`; all three are indexed and
+  read at index 0. The dof is read at the first node of the element, the table
+  gives the parameter value, and `n` selects the parameter: 1 = `time_plus`,
+  2 = `Ar`, 3 = `t_ref`, 4 = `n`, 5 = `lateral_factor`.
 - The creep acts only after `time_global_start`, and only while the elapsed time since activation is positive.
 
 ## Differences with the Professional version

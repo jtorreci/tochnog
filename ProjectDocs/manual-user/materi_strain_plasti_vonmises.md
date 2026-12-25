@@ -84,7 +84,7 @@ Six dofs, `eppvoxx` to `eppvozz`, in the `node_dof` records; see
   family receives the same plastic strain increment of the point; the strain
   is not split between the yield surfaces.
 - The von Mises flow direction is computed numerically, with a difference step
-  that matches the Professional 02-08-2026. As a side effect the plastic
+  that matches the Professional. As a side effect the plastic
   strain is not exactly volume preserving under a high mean stress (in
   confined compression its trace is about 0.2 % of its size) and the result
   depends slightly on the orientation of the axes: the same isochoric path in

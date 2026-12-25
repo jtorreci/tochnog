@@ -28,10 +28,11 @@ materi_strain_plasti_hardsoil
 ```
 
 The record is written in the initialization part, before `end_initia`, and
-takes no values. `materi_strain_plasti` must be in the same initialization
-part with the history dof of
-[materi_plasti_hardsoil_history](materi_plasti_hardsoil_history.md); the group
-record requires all of them.
+takes no values. The data check of
+[group_materi_plasti_hardsoil](group_materi_plasti_hardsoil.md) requires
+`materi_stress`, `materi_velocity`, this record and the history dof of
+[materi_plasti_hardsoil_history](materi_plasti_hardsoil_history.md) in the
+initialization part; `materi_strain_plasti` is not required.
 
 ## Parameters
 
@@ -101,7 +102,7 @@ Six dofs, `epphaxx` to `epphazz`, in the `node_dof` records; see
   [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md): in a 3D state
   with an intermediate principal stress the plastic strain of the GNU flows
   only in the major-minor plane, so `epphazz` stays at 3.5e-6 where the
-  Professional 02-08-2026 gives 7.3e-5 (a two-element hex8 probe with a fixed
+  Professional gives 7.3e-5 (a two-element hex8 probe with a fixed
   z face). The labels and the values of the dof itself are as the
   Professional (row `STRAIN-PLASTI-MODEL-DOFS`).
 

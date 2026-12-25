@@ -99,7 +99,7 @@ Six dofs, `eppccxx` to `eppcczz`, in the `node_dof` records; see
 
 ## Differences with the Professional version
 
-The Professional 02-08-2026 rejects this initialization (`Error in
+The Professional rejects this initialization (`Error in
 initialisation part`) and adds no `eppcc*` dof. The GNU follows the manual and
 adds them, filled as described above; row `STRAIN-PLASTI-MODEL-DOFS` of
 [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md). The other

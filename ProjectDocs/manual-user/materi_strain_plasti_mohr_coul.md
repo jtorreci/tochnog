@@ -25,8 +25,10 @@ materi_strain_plasti_mohr_coul
 ```
 
 The record is written in the initialization part, before `end_initia`, and
-takes no values. `materi_strain_plasti` must be in the same initialization
-part, as the Mohr-Coulomb group records require it.
+takes no values. `group_materi_plasti_mohr_coul` and
+`group_materi_plasti_mohr_coul_direct` do not require another
+initialization record; the legacy `group_materi_plasti_mohrcoul` requires
+`materi_strain_plasti` in the initialization part.
 
 ## Parameters
 

@@ -104,8 +104,10 @@ created and no element is deleted.
 - `control_materi_failure_apply` takes an index. Its unindexed form is an
   input error; use `materi_failure_apply -no` for the global switch.
 - In the reference build, a one-dimensional `-bar2` model in which a failed
-  element is deleted stops with a segmentation fault. The two-element
-  `-quad4` model of the example deletes element 1 without error.
+  element is deleted in the same step (`delete_time` 0) stops with a
+  segmentation fault; with a later `delete_time` the same bar runs to the end.
+  The two-element `-quad4` model of the example deletes element 1 without
+  error.
 
 ## Differences with the Professional version
 

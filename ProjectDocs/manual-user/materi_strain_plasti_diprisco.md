@@ -112,7 +112,7 @@ No known differences for this record and its dof (row
 `STRAIN-PLASTI-MODEL-DOFS` of
 [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md)). The di Prisco
 law itself: the plain plasticity path is measured equal to the Professional
-02-08-2026 within the tolerance of the return, and the density record
+within the tolerance of the return, and the density record
 interpolates the loose and dense data as the manual describes where the
 Professional uses the first, loose set only (row `DIPRISCO-DENSITY` of the
 same file).

@@ -32,8 +32,10 @@ for the models in which the material state pass does not run:
 
 - the `-diagonal` solver (`options_solver -diagonal`);
 - `options_elementloop -no`;
-- the nonlocal softening variable;
-- a model without unknowns.
+- the nonlocal softening variable (`options_nonlocal_softvar`).
+
+A model without unknowns (`number_unknowns` 0) runs neither pass, and so
+does a model without the nodal stress field.
 
 The reported stress is the same in both paths: it is the recovery of the
 integration-point stress evaluated on the solved velocity. A model whose
@@ -95,8 +97,10 @@ velocity, instead of the stress of the pre-solve iterate.
   the nodal right-hand side and left-hand side are saved and restored around
   it, because the structural elements bypass the material gate.
 - The recovery form is the absolute weighted average described on
-  [nodal_stress_recovery](nodal_stress_recovery.md); the nodal strain
-  tensors follow it, see [nodal_strain_recovery](nodal_strain_recovery.md).
+  [nodal_stress_recovery](nodal_stress_recovery.md) for the stress only: in
+  this pass `materi()` (`materi.cc`) returns after the stress block, so it
+  does not re-evaluate the nodal strain tensors of
+  [nodal_strain_recovery](nodal_strain_recovery.md).
 - The canonical lag case is a partially deleted element with a reset stress
   and a non-conforming tie (`mpc5`): the run now reports `sigyy` 0.5 at one
   iteration, as the Professional does, instead of 1.0.

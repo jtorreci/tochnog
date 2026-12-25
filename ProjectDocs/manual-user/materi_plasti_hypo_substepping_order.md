@@ -65,7 +65,7 @@ step, and the nonlocal local-search pass.
 materi_plasti_hypo_substepping_order  order
 ```
 
-Any other word is an input error:
+Any other word is an input error: `Error in data part.` followed by
 `materi_plasti_hypo_substepping_order must be -first or -second.`
 
 The record takes no index and no value besides the order word.

@@ -112,7 +112,7 @@ strain to 157.465, while the bonding decays to 39.8454.
   `target_item`, `post_point_dof`, plot filters and control resets.
 - A second history initialization in the same input stops the run with
   `Error: materi_plasti_generalised_non_associate_cam_clay_for_bonded_soils_history`
-  `cannot be combined with another history initialisation`.
+  `cannot be combined with another history initialisation (materi_history_variables or materi_plasti_*_history).`
 - The group record needs `materi_stress` and `materi_strain_plasti` in
   addition to this record.
 

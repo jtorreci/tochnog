@@ -81,8 +81,10 @@ down to `sigyy = -3.39353`.
   contact spring plasticity `group_contact_spring_plasti_*`, and the slide plastic caps of the slide family when no
   `control_slide_plasti_apply` record is present.
 - The spring limit `group_spring_plasti` and the interface tension cut-off
-  `group_interface_materi_plasti_tension_direct` are not switched off, and user plasticity
-  (`group_materi_plasti_user`, umat laws) is not gated.
+  `group_interface_materi_plasti_tension_direct` are not switched off. The user
+  stress routines `user_sigma()` and `stress_umat()` (umat laws) are not gated
+  either; `group_materi_plasti_user` runs through `plasti_rule()` and is
+  switched off with the other yield laws.
 - A group with `group_plasti_apply -no` is elastic for that group; a group `-yes` does not overrule a global `-no`.
 - `linear_calculation_apply -yes` rewrites the input to a linear calculation: it sets `plasti_apply -no`, deletes
   every `control_plasti_apply` record and removes the records of the groups `group_materi_plasti_*` and

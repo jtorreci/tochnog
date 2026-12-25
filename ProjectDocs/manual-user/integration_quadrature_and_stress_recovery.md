@@ -117,8 +117,9 @@ element. In summary:
   fit the linear field `1,x,y` (2D) or `1,x,y,z` (3D) in the PHYSICAL
   coordinates and evaluate it at the node. For `-reduced` this holds also
   when its points sit at the nodes;
-- a 1-point rule takes the point value (`bar2` default, `quad4`, `quad9`,
-  `hex8` under `-minimal`);
+- a 1-point rule takes the point value (`bar2` default, `quad4`, `hex8`
+  under `-minimal`); the `quad9` under `-minimal` has 2 x 2 points and
+  takes the linear fit;
 - Lobatto `-maximal`, whose points are the nodes (`bar3`, `bar4`, `quad4`,
   `quad9`, `quad16`, `hex8`, `hex27`), contributes the value of the point at
   the node;
@@ -256,8 +257,10 @@ Each item is a row of
   lumps the `tria6` with positive HRZ masses for every `group_integration_points`
   value: plane corner A/19 and mid-side 16A/57, axisymmetric the r-weighted
   diagonal scaled to 2 pi A r_c. The Professional row-sums its rule, which
-  gives zero corner masses in plane analysis and negative ones axisymmetric.
-  The groundflow velocity and the condif absorption of a `tria6` use the same
+  gives zero corner masses in plane analysis and axisymmetric corner
+  masses of both signs (`-pi/60` at r = 1, `pi/30` at r = 2 on the row's
+  probe). The groundflow velocity and the condif absorption of a `tria6` use
+  the same
   weight in the GNU. Static results are the same.
 - **`post_point_dof` inside a `tet10`** (`TET10-PPOINT`, deliberate
   divergence). The GNU interpolates the 10 nodal values with the quadratic

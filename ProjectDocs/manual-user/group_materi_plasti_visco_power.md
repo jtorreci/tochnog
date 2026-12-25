@@ -128,8 +128,10 @@ over the viscous time scale instead of returning to the surface at once.
   manual gives only the two values `eta` and `p`; the GNU manual of the
   version 3.0 gives the three-value form. With two values the GNU reads the
   same law as the Professional.
-- The Professional does not accept the named form of the power law either;
-  see
+- The named form of the power law, `group_materi_plasti_visco_power_name`
+  and `group_materi_plasti_visco_power_value`, exists in both programs; the
+  differences in its value count and in a group with two plasticity models
+  are on
   [group_materi_plasti_visco_power_name](group_materi_plasti_visco_power_name.md).
 
 ## See also

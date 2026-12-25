@@ -15,8 +15,11 @@ from the plastic strain of the other laws of the model.
 The tensor uses the six-component layout of `materi_strain_plasti`, component
 by component. The dof is fed only in element groups that hold a compression
 record, `group_materi_plasti_compression` or `group_materi_plasti_compression_direct`;
-in every other group it stays 0. The direct record is a stress cut-off without
-plastic strain, so a group with only that record keeps the dof at 0.
+in every other group it stays 0. The direct record writes a plastic strain
+too: `set_stress()` (`stress.cc`) derives the plastic strain increment from
+the stress the cut removed, so a group with only
+`group_materi_plasti_compression_direct` fills the dof while the cut acts and
+leaves it at 0 while no cut occurs.
 
 ## Syntax
 
@@ -26,7 +29,7 @@ materi_strain_plasti_compression
 
 The record is written in the initialization part, before `end_initia`, and
 takes no values. `materi_strain_plasti` must be in the same initialization
-part, as the compression group record requires it.
+part, as `group_materi_plasti_compression` requires it.
 
 ## Parameters
 

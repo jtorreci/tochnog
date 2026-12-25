@@ -80,7 +80,8 @@ targets of node 2.
   be named in `target_item`, `control_print`, `post_point` and the other dof
   readers.
 - The element record `element_strainenergy` (`elem.cc`): the sum over the
-  integration points of the point volume times the energy at that point.
+  integration points of the point volume times the interpolated `ener` dof
+  at that point.
 - `post_global 0 -global_strainenergy` sums the element values into the record
   `global_strainenergy` (the element sum of the example is 1.e-6).
 

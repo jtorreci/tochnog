@@ -115,8 +115,9 @@ stress quantity rc of the law. After the step `dipriscohis10` is
 
 ## Notes
 
-- The record is the same dof block as `materi_history_variables`; the
-  two names cannot be combined, and the count is read after the keyword.
+- The record is the same dof block as `materi_history_variables`: a second
+  history initialization in the same input replaces the dof index of the
+  first, so declare only one. The count is read after the keyword.
 - The dof names `dipriscohis0` .. `dipriscohisN-1` are usable in
   `target_item`, `post_point_dof`, plot filters and control resets.
 - The group records `group_materi_plasti_diprisco` and
