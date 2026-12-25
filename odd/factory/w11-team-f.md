@@ -276,3 +276,4 @@ odd/factory/w11-team-f.md
     parent structural readback completed. No failed checks remain. The only pending check is the orchestrator's
     post-tester gate described in WF5.
   STATUS: done
+- 2026-12-25 21:30 (orchestrator): tester r1 (Kimi) PASS WF1-WF5, 25 pages corrected. Docs gate w11-team-f-f1: GATE PASS (/home/jtorreci/dev/tochnog-factory/reports/w11-team-f-f1.txt). Merged into port/integration.
