@@ -53,7 +53,7 @@ end_data
 The van Genuchten data remain in the input, but control index 0 uses the saturated flow law.
 
 ## Notes
-The global record controls other control indices. The record is registered in `db_records.cc`; `groundda.cc` `groundflow_data()` reads the switches and the van Genuchten parameters.
+Input checking requires `groundflow_pressure`. The global record controls other control indices. The record is registered in `db_records.cc`; `check.cc` `check()` enforces the precondition, and `groundda.cc` `groundflow_data()` reads the switches and the van Genuchten parameters.
 
 ## Differences with the Professional version
 None known.

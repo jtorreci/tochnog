@@ -56,7 +56,7 @@ end_data
 The model runs a coupled mechanical and groundflow step with consolidation disabled at control index 0.
 
 ## Notes
-Use `group_groundflow_consolidation_apply` for the remaining group-level filter. The record is registered in `db_records.cc`; `groundfl.cc` `groundflow()` applies the control and global switches.
+Input checking requires `groundflow_pressure`. Use `group_groundflow_consolidation_apply` for the remaining group-level filter. The record is registered in `db_records.cc`; `check.cc` `check()` enforces the precondition, and `groundfl.cc` `groundflow()` applies the control and global switches.
 
 ## Differences with the Professional version
 None known.

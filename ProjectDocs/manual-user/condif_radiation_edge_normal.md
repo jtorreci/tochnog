@@ -50,7 +50,7 @@ end_data
 Inspect the nodal `temp` values after the nonlinear iterations converge.
 
 ## Notes
-Use the same edge selectors as `condif_convection_edge_normal`: the `condif_radiation_edge_normal_geometry` record is required, and an edge contributes only when all of its nodes are listed in the `_node` or `_element_node` record. Use absolute temperatures consistently. `control_timestep_iterations` must provide enough iterations for the nonlinear boundary. `condif_temperature` is required in a two- or three-dimensional model. The record is registered in `db_records.cc`; `area.cc` `area()` evaluates the radiation flux and tangent.
+Use the same edge selectors as `condif_convection_edge_normal`: the `condif_radiation_edge_normal_geometry` record is required. The `_element` and `_element_group` records narrow the selected elements normally. The `_element_side` record is read as `<element> <side>` pairs, but `area.cc` compares only the element number and ignores the side number. An edge contributes only when all of its nodes are listed in the `_node` or `_element_node` record. Use absolute temperatures consistently. `control_timestep_iterations` must provide enough iterations for the nonlinear boundary. `condif_temperature` is required in a two- or three-dimensional model. The record is registered in `db_records.cc`; `area.cc` `area()` evaluates the radiation flux and tangent.
 
 ## Differences with the Professional version
 None known.

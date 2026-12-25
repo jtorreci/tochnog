@@ -20,7 +20,8 @@ indices. Only active records are changed.
 
 This record is useful for staged changes of a group property or another
 double-precision item while the calculation runs. Integer-typed records cannot
-be changed with it; use `change_dataitem` or `control_data_put` for those. A
+be changed with it; use `control_data_put` with its `control_data_put_integer`
+companion for those. A
 division by a value whose magnitude is below `1.e-20` (`TINY` in `tochnog.h`)
 is rejected when the record is applied.
 
@@ -108,7 +109,9 @@ end_data
   `range_expand()` in `range.cc` expands an item-index range.
 - `input_check_required()` in `input.cc` rejects a
   `control_data_arithmetic_double` record without its main record at the same
-  index.
+  index when `check_combination` is `-yes` (the default); `check_combination -no`
+  suppresses this metadata check. The missing companion still stops when `data()`
+  tries to read it at the control index.
 - With `-all`, an operation word other than the four listed ones performs no
   arithmetic and writes the unchanged values back; for a single value target an
   unknown operation stops with a database error.

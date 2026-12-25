@@ -6,7 +6,7 @@ Switches the contact algorithm off for one control index.
 
 ## Description
 
-`contact()` in `contact.cc` runs the contact algorithm only when contact data
+`parallel_contact()` in `contact.cc` runs the contact algorithm only when contact data
 exists, that is when some record of the data class `CONTACT` has been read.
 `control_contact_apply <index> -no` at the running control index skips the
 whole algorithm for that index: the contact points are neither detected nor
@@ -86,7 +86,7 @@ about -0.003.
 - `contact_apply` is the global switch at index 0 of the same gate; either
   `-no` turns the algorithm off.
 - Because the record belongs to the `CONTACT` class, a model with only this
-  record still enters the contact block of `contact()` before returning.
+  record still enters the contact block of `parallel_contact()` before returning.
 
 ## Differences with the Professional version
 

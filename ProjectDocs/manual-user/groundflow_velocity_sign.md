@@ -5,7 +5,7 @@ The groundflow velocity equals the permeability times the positive hydraulic-hea
 **Status:** complete
 
 ## Description
-This page describes a sign convention. It is not an input record: no record named `groundflow_velocity_sign` exists. Once the `groundflow_velocity` unknown is declared in the initialization part, the solver sets each component to `v_i = k_i * dh/dx_i`, with `k_i` from `group_groundflow_permeability` (multiplied by the van Genuchten relative permeability when the non-saturated law applies) and `h` the hydraulic head solved in the `pres` dof. The sign is positive: a head that increases in +x produces a velocity in +x.
+This page describes a sign convention. It is not an input record: no record named `groundflow_velocity_sign` exists. Once the `groundflow_velocity` unknown is declared in the initialization part, the solver sets each component to `v_i = k_i * dh/dx_i`, with `k_i` from `group_groundflow_permeability`, optionally replaced by `group_groundflow_permeability_vertical_stress` and multiplied by the van Genuchten relative permeability when the non-saturated law applies. Here `h` is the hydraulic head solved in the `pres` dof. The sign is positive: a head that increases in +x produces a velocity in +x.
 
 The sign matters when groundflow is coupled with heat transport (`-groundflow -condif`). The temperature equation convects with this velocity, so an inverted sign would put the upwind value on the wrong side. The velocity is updated implicitly in `groundflow()` from its old nodal value. At points where the capped total pressure reaches `groundflow_total_pressure_limit`, the velocity is driven to zero; see [groundflow_total_pressure_limit](groundflow_total_pressure_limit.md).
 
@@ -16,7 +16,7 @@ groundflow_velocity
 ```
 
 ## Parameters
-None. The magnitude comes from `group_groundflow_permeability` (and `group_groundflow_nonsaturated_vangenuchten` when active) and the head gradient between the nodes.
+None. The magnitude comes from `group_groundflow_permeability`, `group_groundflow_permeability_vertical_stress` when that law replaces it, and `group_groundflow_nonsaturated_vangenuchten` when active, together with the head gradient between the nodes.
 
 ## Example
 ```tochnog

@@ -15,7 +15,7 @@ groundflow_seepage_eps <eps>
 ## Parameters
 | Parameter | Meaning |
 |---|---|
-| `eps` | Double-precision tolerance on the outward groundflow velocity dotted with the outward geometry normal. The default is `0.1`, used when the record activates seepage. This record has no index. |
+| `eps` | Required double-precision tolerance on the outward groundflow velocity dotted with the outward geometry normal. No default applies: the seepage test runs only when this record is present. This record has no index. |
 
 ## Example
 ```tochnog
@@ -49,7 +49,7 @@ end_data
 The bottom geometry is a seepage boundary. Its pressure constraint is removed when the flow component is less than `-0.05`.
 
 ## Notes
-Select the boundary with `groundflow_seepage_geometry` or `groundflow_seepage_node`. For geometry selection, the normal must point out of the material. Inward flow sufficiently below `-eps` closes the pressure boundary; other flow states leave it prescribed. The record is registered in `db_records.cc`; `bounda.cc` applies the test while assigning pressure boundary conditions.
+Select the boundary with `groundflow_seepage_geometry`, or list individual candidates with `groundflow_seepage_node`. A node already in that node list bypasses geometry evaluation; its flow component remains zero, so a positive `eps` does not release its pressure condition. For geometry selection, the normal must point out of the material. Inward flow sufficiently below `-eps` closes the pressure boundary; other flow states leave it prescribed. The record is registered in `db_records.cc`; `bounda.cc` applies the test while assigning pressure boundary conditions.
 
 ## Differences with the Professional version
 None known.

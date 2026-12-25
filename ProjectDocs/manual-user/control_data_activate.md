@@ -97,7 +97,7 @@ present the block would stay stretched.
 
 ## Differences with the Professional version
 
-None known.
+The implementation comments in `data.cc` identify a Professional difference: GNU deletion is destructive, so a later `-yes` is a no-op and cannot restore deleted records. This difference is not yet listed in [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
 
 ## See also
 

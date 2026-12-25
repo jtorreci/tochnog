@@ -9,15 +9,18 @@ selector.
 ## Description
 
 `area_element_group_sequence()` in `group.cc` changes element groups in time.
-It runs at every step (`step_start()` in `top.cc`). The record pair holds one
+It runs at every time step (`step_start()` in `top.cc`), but not for a control
+index that has no `control_timestep`. The record pair holds one
 element group and one time per entry: an element selected by the record takes
 the group of the last entry whose time is not later than the current time
 (`TIME_CURRENT`).
 
 A selector decides which elements are candidates: a geometry
-(`area_element_group_sequence_geometry`), an element number list
-(`area_element_group_sequence`), an element type (`area_element_group_sequence_element`),
-or a node list through the geometry record. Without any of them the routine
+(`area_element_group_sequence_geometry`), optionally narrowed to an element
+type by `area_element_group_sequence_element`, or an element number list
+(`area_element_group_sequence`). The element-type record cannot select
+elements on its own, and the sequence family has no separate node-list record.
+Without geometry or an element list the routine
 still reads the group list and the time list, but its per-element match flag
 starts at zero and only a geometry or an element list can set it, so no element
 is re-grouped: the sequence is accepted, runs without an error, and leaves every
@@ -125,7 +128,7 @@ the index of the sequence record in the internal record
 
 ## Differences with the Professional version
 
-None known.
+The selectorless behavior is a known difference: the Professional manual (6.9) describes moving elements from group i-1 to group i at time i, whereas this version accepts the records but performs no re-grouping without geometry or an element list. This difference is not yet listed in [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
 
 ## See also
 

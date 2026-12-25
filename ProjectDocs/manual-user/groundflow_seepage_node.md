@@ -51,7 +51,7 @@ end_data
 The input defines nodes 1 and 2 as seepage candidates below a pressure boundary. It runs, and the pressure condition on those nodes stays imposed in the current implementation.
 
 ## Notes
-Registered in `db_records.cc` (`db_records_initialize()`) as an integer record with length `DATA_ITEM_SIZE` (190) and variable length, so it holds one index and up to 190 node numbers. It is indexed in the database even though the reader in `bounda.cc` `bounda()` only reads index 0. With no record no node is selected. The input check requires the `groundflow_pressure` unknown. The seepage switch and tolerance come from `groundflow_seepage_eps`. See [groundflow_seepage_geometry](groundflow_seepage_geometry.md).
+Registered in `db_records.cc` (`db_records_initialize()`) as an indexed integer record with storage length `DATA_ITEM_SIZE` (190) and variable input length, so it holds up to 190 node numbers after the separate record index. The reader in `bounda.cc` `bounda()` only reads index 0. With no record no node is selected. The input check requires the `groundflow_pressure` unknown. The seepage switch and tolerance come from `groundflow_seepage_eps`. See [groundflow_seepage_geometry](groundflow_seepage_geometry.md).
 
 ## Differences with the Professional version
 None known.

@@ -15,13 +15,16 @@ double-precision values; without it the factor is 1.
 The source and target must both be integer records or both be double-precision
 records. Integer records are copied without scaling, and a factor other than 1
 is rejected. Double-precision records are multiplied by the factor when it
-differs from 1. The target record must take the same number of values as the source: a fixed-length target with another length stops the run with a database error, and a variable-length target is written with the length of the source. Only source
-indices that are active are copied; a target record at the same index is
-created or replaced.
+differs from 1. A variable-length target is written with the source length.
+For a fixed-length target, a shorter source stops with a database error; a
+longer source stops with `Length too small of <record>` and `Increase it and
+recompile.` Only source indices that are active are copied; a target record at
+the same index is created or replaced.
 
-A typical use is to copy one group's property into another group, or to copy
-`node_inertia` to `node_force` with factor -1 to replace inertia by static
-nodal force. The factor companion is optional; if a factor record is present,
+A typical use is to copy a data item into another data item at the same indices,
+for example `node_inertia` to `node_force` with factor -1 to replace inertia by
+static nodal force. Use `control_data_copy_index` to copy between different group
+indices. The factor companion is optional; if a factor record is present,
 it requires the main copy record at the same index.
 
 ## Syntax
@@ -121,8 +124,9 @@ end_data
   require a factor equal to 1; double copies multiply when the factor differs
   from 1.
 - `input_check_required()` in `input.cc` rejects
-  `control_data_copy_factor` without `control_data_copy` at the same index.
-  Without a factor record the main record copies with factor 1.
+  `control_data_copy_factor` without `control_data_copy` at the same index
+  when `check_combination` is `-yes` (the default); `check_combination -no`
+  suppresses this metadata check. Without a factor record the main record copies with factor 1.
 
 ## Differences with the Professional version
 

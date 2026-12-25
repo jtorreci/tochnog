@@ -48,9 +48,10 @@ The companion records of the 4-value layout are `DOUBLE_PRECISION` control
 records at the same index: `control_distribute_parameters` (length 2),
 `control_distribute_seed` (length 1), `control_distribute_correlation_length`
 (length `MDIM`, fixed length 0), `control_distribute_correlation_distance`
-(length 1), `control_distribute_minimum_maximum` (length 2) and
-`control_distribute_values` (data length `DATA_ITEM_SIZE`, fixed length 0).
-Their metadata `data_required` points to `control_distribute`; the 4-value
+(length 1), `control_distribute_minimum_maximum` (length 2). The separate
+`control_distribute_values` record (data length `DATA_ITEM_SIZE`, fixed length 0)
+belongs to the legacy triplet layout, not the 4-value layout. These companion
+records have metadata `data_required` pointing to `control_distribute`; the 4-value
 layout also reads `control_distribute_parameters` with `db_get()`, so its
 absence stops the run at the control index.
 

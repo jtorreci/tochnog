@@ -19,7 +19,7 @@ S    = Sresidu + (Ssat - Sresidu) * (1 + (ga * |phi_p|)^gn)^((1 - gn) / gn)
 Se   = (S - Sresidu) / (Ssat - Sresidu)
 krel = Se^gl * (1 - (1 - Se^(gn / (gn - 1)))^((gn - 1) / gn))^2
 ```
-`S` and `Se` are clamped to 0..1. `krel` is clamped at 0 and then at the floor from [group_groundflow_nonsaturated_eps_permeability](group_groundflow_nonsaturated_eps_permeability.md), whose default is `1.e-4`. At suction the permeability of each direction is multiplied by `krel`, and the capacity becomes `csat + porosity * dS/dphi_p` using the analytic derivative.
+`S` and `Se` are clamped to 0..1. `krel` is clamped at 0 and then at the floor from [group_groundflow_nonsaturated_eps_permeability](group_groundflow_nonsaturated_eps_permeability.md), whose default is `1.e-4`. At suction the permeability of each direction is multiplied by `krel`, and the capacity becomes `csat + porosity * (-dS/dphi_p)` using the analytic derivative. The negated derivative is positive for the saturation curve above.
 
 The law is skipped when `density * |g|` is zero or negative. The pressure used by this law is calculated directly from the head and is not capped by `groundflow_total_pressure_limit`. The nodal `groundflow_saturation` is the volume-and-shape weighted average of the integration-point values, recovered in `groundflow()`, and is updated only while the law is applied.
 

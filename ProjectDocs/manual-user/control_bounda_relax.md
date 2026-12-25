@@ -38,7 +38,7 @@ control_bounda_relax_geometry <index> <geometry_item> <geometry_index>
 Both records are `INTEGER` and are optional. `index` is a control index of its
 own; `control_bounda_relax_geometry` may only be present where a
 `control_bounda_relax` record exists at the same index (`data_required` in
-`db_records.cc`).
+`db_records.cc`), unless `check_combination -no` suppresses that metadata check.
 
 ## Parameters
 
@@ -92,7 +92,9 @@ gives without the two relax records: the force follows the `bounda_force` and
 ## Notes
 
 - The index check runs for every record, also when the record is only present
-  to be compatible with an input written elsewhere.
+  to be compatible with an input written elsewhere. Unlike the `data_required`
+  metadata checks, the rejection of a shared `control_timestep` index remains
+  active with `check_combination -no`.
 - `control_bounda_relax` and `control_bounda_relax_geometry` form a family of
   their own: they carry an index that does not hold a `control_timestep`
   record.

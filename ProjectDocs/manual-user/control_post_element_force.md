@@ -14,7 +14,7 @@ post records continue to be evaluated. The default is `-yes`: an absent record,
 
 A global `post_apply -no` or a control `control_post_apply <index> -no` also
 skips `post_element_force`, because those switches disable all post records.
-The conversion is gated by both `materi_apply_gate_off( POST_APPLY,
+The evaluation is gated by both `materi_apply_gate_off( POST_APPLY,
 CONTROL_POST_APPLY )` and `control_materi_gate_off( CONTROL_POST_ELEMENT_FORCE )`.
 
 When a step is skipped, the program marks the `post_element_force` result as

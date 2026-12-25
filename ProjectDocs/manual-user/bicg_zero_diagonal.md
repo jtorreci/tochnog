@@ -11,10 +11,10 @@ deleted elements (`control_mesh_delete_geometry` with a delete factor between 0
 and 1) has a zero diagonal while its right-hand side still holds the frozen
 released load. For such an equation the iterative solver replaces the diagonal
 by the value the direct solvers use: the time increment of the current step
-(`dtime`), or `EPS_MAT` when no positive time increment exists.
+(`dtime`), or `EPS_MAT` when `dtime` does not exceed `EPS_MAT`.
 
-`solve()` in `so.cc` computes the replacement once per solve
-(`solve_zero_diagonal_value()`). In the Bi-CG solve (`so_bicg.cc`) both the
+`solve()` in `so.cc` computes the replacement once per solve. The Bi-CG solve
+in `so_bicg.cc` reads it through `solve_zero_diagonal_value()`; both the
 diagonal preconditioner and the operator apply it
 (`bicg_zero_diagonal_row()`): the row of the matrix-vector product is given the
 replacement diagonal, and the preconditioner entry is taken from it. A row is
@@ -46,7 +46,7 @@ the time step:
 |---|---|
 | `solver -matrix_iterative_bicg` (default) | The replacement diagonal is used in the preconditioner and the operator. |
 | direct solvers (`solver -matrix_pardiso`, `-matrix_superlu`, `-matrix_cholmod`, `-matrix_umfpack`) | Their own regularisation of a diagonal below `EPS_MAT`, with the same replacement value (`solve()` in `so.cc`). |
-| time increment of the step | The replacement diagonal: `dtime`, or `EPS_MAT` when `dtime` is not positive. |
+| time increment of the step | The replacement diagonal: `dtime`, or `EPS_MAT` when `dtime <= EPS_MAT`. |
 | `solver -diagonal` | Not affected: that solver assembles no matrix and uses the lumped `node_lhside` (`elem.cc`). |
 
 ## Example

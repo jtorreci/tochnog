@@ -17,9 +17,11 @@ is evaluated at every time step.
 The routine `area_element_group()` in `group.cc` runs at three moments: when
 the mesh changes (`mesh_has_changed()` in `mesh.cc`), at the start of a control
 index whose [control_element_group](control_element_group.md) is `-yes`, and at
-every step when `area_element_group_time` is `-yes` (`step_start()` in
-`top.cc`). Typical use is a model whose element groups follow geometric zones,
-or a staged analysis in which zones change group while the calculation runs.
+every time step when `area_element_group_time` is `-yes` (`step_start()` in
+`top.cc`). A control index without `control_timestep` does not perform that
+per-time-step evaluation. Typical use is a model whose element groups follow
+geometric zones, or a staged analysis in which zones change group while the
+calculation runs.
 
 ## Syntax
 
@@ -122,8 +124,9 @@ in the database print of `.dbs`.
   values: the element group is the last of them, the two geometry fields are
   not read.
 - `area_element_group_time -yes` re-evaluates the records at the start of every
-  step (`step_start()` in `top.cc`), which also re-applies a group that a later
-  `element_group` record changed.
+  time step (`step_start()` in `top.cc`), which also re-applies a group that a later
+  `element_group` record changed. A control index without `control_timestep`
+  does not perform this per-time-step evaluation.
 
 ## Differences with the Professional version
 

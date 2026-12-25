@@ -16,8 +16,10 @@ is copied.
 The source and target must both be integer records or both be double-precision
 records. Integer records are copied unchanged, and a factor other than 1 is
 rejected. Double-precision records are multiplied by the factor when it differs
-from 1. The two records must have the same length. The target record at
-`index_to` is created or replaced. A typical use is to copy a calibrated
+from 1. A variable-length target is written with the source length. For a
+fixed-length target, a shorter source stops with a database error; a longer
+source stops with `Length too small of <record>` and `Increase it and recompile.`
+The target record at `index_to` is created or replaced. A typical use is to copy a calibrated
 property from one group index to another, or between two data items that use
 the same index.
 
@@ -123,7 +125,8 @@ end_data
   from 1. An inactive source index is skipped silently.
 - `input_check_required()` in `input.cc` rejects
   `control_data_copy_index_factor` without `control_data_copy_index` at the
-  same index. Without a factor record the main record copies with factor 1.
+  same index when `check_combination` is `-yes` (the default);
+  `check_combination -no` suppresses this metadata check. Without a factor record the main record copies with factor 1.
 
 ## Differences with the Professional version
 

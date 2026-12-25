@@ -137,7 +137,7 @@ the run stops, with either switch setting.
 
 ## Differences with the Professional version
 
-None known.
+[TARGET](../DIVERGENCES-PROFESSIONAL.md) records that GNU Tochnog accepts `target_*` records with GNU dof names and uses them for the exit status, whereas the Professional rejects those GNU dof names.
 
 ## See also
 

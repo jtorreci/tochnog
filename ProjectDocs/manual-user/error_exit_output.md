@@ -96,7 +96,9 @@ error stop described under Notes.
 - No `<name>_error_flavia.*` files are written when: the model is 1D
   (`print_gid_6()` returns at once when `ndim == 1`; the GNU has no GiD output
   for 1D at all); the stop happens in the initialisation part before `input()`
-  sets `print_gid_error_db_ready` (after `db_initialize()`); the stop happens
+  sets `print_gid_error_db_ready` (after `db_initialize()`); no `node` record
+  exists yet (`exit_gid_error_print()` skips when `max_node_exists()` is false,
+  for example on a data-part error before the first `node`); the stop happens
   inside a parallel element loop (`ini.parallel_active`); the stop is a failed
   `target_item` / `target_value` check or an inactive target data item at the
   end of a normal run (`exit_tn()` clears `print_gid_error_db_ready` before the
@@ -133,8 +135,9 @@ error stop described under Notes.
   [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
 - The GNU also writes `<name>.dbs` for a stop through `exit_tn_on_error()`,
   where the Professional writes none. The GNU omits the GiD error files for 1D
-  models, for stops in the initialisation part or in a parallel element loop,
-  and for a failed target check; the Professional writes
+  models, for stops before the GiD database is ready or before any `node` record
+  exists, in a parallel element loop, and for a failed target check; the
+  Professional writes
   `<name>_error_flavia.msh` / `.res` for its error stops. See
   `ERROR-EXIT-PRINT` in [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
 - The content of the GiD error files follows the GNU GiD writer, not the

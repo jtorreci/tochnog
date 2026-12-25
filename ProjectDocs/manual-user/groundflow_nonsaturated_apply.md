@@ -52,7 +52,7 @@ end_data
 The van Genuchten records are present, but the global `-no` selects saturated behavior for the run.
 
 ## Notes
-Use `control_groundflow_nonsaturated_apply` to override this switch at a control index. The record is registered in `db_records.cc`; `groundda.cc` `groundflow_data()` reads it before evaluating the van Genuchten law.
+Input checking requires `groundflow_pressure`. Use `control_groundflow_nonsaturated_apply` to override this switch at a control index. The record is registered in `db_records.cc`; `check.cc` `check()` enforces the precondition, and `groundda.cc` `groundflow_data()` reads it before evaluating the van Genuchten law.
 
 ## Differences with the Professional version
 None known.

@@ -65,4 +65,4 @@ Group 1 retains groundflow because the multiple level names it. Group 2 becomes 
 A group left with no type is an input error. The record is registered in `db_records.cc`; `groundfl.cc` `groundflow_phreatic_only_apply()` performs the edits after input and before calculation.
 
 ## Differences with the Professional version
-A group that would lose its only type is an error in this program: the run stops with `Error: group <n> has only -groundflow and is not in groundflow_phreatic_level_multiple_element_group (groundflow_phreatic_only -yes).` The Professional reports a more general `group_type` error instead. This difference is not listed in [the divergence index](../DIVERGENCES-PROFESSIONAL.md).
+A group that would lose its only type is an error in this program: the run stops with an error message that names the affected group and states that the group has only `-groundflow` and is not listed in `groundflow_phreatic_level_multiple_element_group` with `groundflow_phreatic_only -yes`. The Professional reports a more general `group_type` error instead. This difference is not listed in [the divergence index](../DIVERGENCES-PROFESSIONAL.md).

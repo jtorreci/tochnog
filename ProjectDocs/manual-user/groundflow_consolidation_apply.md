@@ -54,7 +54,7 @@ end_data
 The example performs one coupled consolidation step; inspect `pres` and the mechanical dofs.
 
 ## Notes
-The control-index record overrides this global value, and the group record can suppress the term for a group. In transient consolidation, `inertia_apply -yes` activates the capacity storage term. The record is registered in `db_records.cc`; `groundfl.cc` `groundflow()` applies it.
+Input checking requires `groundflow_pressure`. The control-index record overrides this global value, and the group record can suppress the term for a group. In transient consolidation, `inertia_apply -yes` activates the capacity storage term. The record is registered in `db_records.cc`; `check.cc` `check()` enforces the precondition, and `groundfl.cc` `groundflow()` applies it.
 
 ## Differences with the Professional version
 [K24](../DIVERGENCES-PROFESSIONAL.md) records the separate `solver_matrix_symmetric` difference for coupled consolidation matrices.

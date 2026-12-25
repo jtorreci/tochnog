@@ -14,7 +14,7 @@ the old one.
 
 `data()` in `data.cc` does this by splitting the group. The first time the
 change fires, it copies every `group_*` record of the target group index to a
-new group index (the highest group index in the model plus one). It then moves
+new group index (the highest `group_type` record index plus one). It then moves
 to that copy every element whose current group is the target group and all of
 whose nodes lie in the geometry. From then on the change is applied to the
 copied group only. The original group record still holds the old value, and

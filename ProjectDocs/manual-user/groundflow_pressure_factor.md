@@ -56,7 +56,7 @@ end_data
 The mechanical group receives twice the pore-pressure contribution that it would receive with the default factor.
 
 ## Notes
-Only groups that carry groundflow pressure use this factor. `group_time_fill` multiplies the same contribution by its filling factor. The record is registered in `db_records.cc`; `materi.cc` `materi_pore_pressure_nodal()` calculates the pressure and the material stress routines apply the factor.
+The factor applies to `-groundflow` groups both when the model has a `groundflow_pressure` unknown and in the mechanics-only static-level branch. `group_time_fill` multiplies the same contribution by its filling factor. The record is registered in `db_records.cc`; `materi.cc` `materi_pore_pressure_nodal()` calculates total pressure, and `materi()` applies the factor before adding that pressure to the material stress.
 
 ## Differences with the Professional version
 None known.

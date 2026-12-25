@@ -55,7 +55,7 @@ end_data
 The head rises from 0 at x = 0 to 1 at x = 1. With x permeability 2 the solved `gvelx` is +2, while `gvely` stays 0 because the head has no y gradient.
 
 ## Notes
-Registered in `db_records.cc` (`db_records_initialize()`) as a double-precision record whose storage length is `number_of_space_dimensions`, with variable input length from 1 to that number, class `GROUNDFLOW`, and `group_type` required at the same index. `groundda.cc` `groundflow_data()` reads it and fills all directions when only one value is given. `general.cc` `general()` uses it for diffusion and the Peclet calculation; `groundfl.cc` `groundflow()` uses it for the velocity and the dry-point test. See [groundflow_velocity_sign](groundflow_velocity_sign.md) for the velocity sign.
+Registered in `db_records.cc` (`db_records_initialize()`) as a double-precision record whose storage length is `number_of_space_dimensions`, with variable input length from 1 to that number, class `GROUNDFLOW`, and `group_type` required at the same index. `groundda.cc` `groundflow_data()` reads it and fills all directions when only one value is given. `general.cc` `general()` uses it for diffusion and the Peclet calculation; `groundfl.cc` `groundflow()` uses it for the Darcy velocity, except at dry integration points where the velocity term is forced to zero. See [groundflow_velocity_sign](groundflow_velocity_sign.md) for the velocity sign.
 
 ## Differences with the Professional version
 None known for the permeability values. [TRIA6-HRZ](../DIVERGENCES-PROFESSIONAL.md) records a different lumping weight for the velocity of `tria6` elements, which uses this permeability.

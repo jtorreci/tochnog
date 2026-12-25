@@ -49,7 +49,7 @@ end_data
 Inspect the nodal `temp` values. The right edge approaches the steady convection solution.
 
 ## Notes
-The `condif_convection_edge_normal_geometry` record is required: without it the run stops with a database error naming that record. The `_element`, `_element_group` and `_element_side` records narrow that selection, and `_node` and `_element_node` list the nodes of the selected edges. An edge contributes only when all of its nodes are listed, so a partial node list selects nothing. `condif_temperature` is required, and the model must be two- or three-dimensional. The record is registered in `db_records.cc`; `area.cc` `area()` assembles the flux and its tangent contribution.
+The `condif_convection_edge_normal_geometry` record is required: without it the run stops with a database error naming that record. The `_element` and `_element_group` records narrow that selection normally. The `_element_side` record is read as `<element> <side>` pairs, but `area.cc` compares only the element number and ignores the side number. The `_node` and `_element_node` records list the nodes of the selected edges; an edge contributes only when all of its nodes are listed, so a partial node list selects nothing. `condif_temperature` is required, and the model must be two- or three-dimensional. The record is registered in `db_records.cc`; `area.cc` `area()` assembles the flux and its tangent contribution.
 
 ## Differences with the Professional version
 None known.

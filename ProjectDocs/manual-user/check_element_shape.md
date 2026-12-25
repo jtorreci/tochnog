@@ -11,9 +11,11 @@ Warns when the integration-point volumes of an element deviate too much from the
 the `npoint` points of the rule it uses the point volumes `volume[ipoint]`:
 quadrature weight times the determinant of the Jacobian, the reference-cell
 area or volume factor, and the radius factor `2 pi r` for an axisymmetric
-group. It computes the average of the point volumes and the mean over the
-points of the relative deviation `|volume - average| / average`. When that
-mean exceeds `factor`, a warning is printed and the run continues.
+group. It computes the average of the absolute point volumes and the mean over
+the points of the relative deviation `|volume - average| / average`. When the
+average is greater than zero and that mean exceeds `factor`, a warning is
+printed and the run continues. An element whose point volumes are all zero is
+not reported by this check.
 
 The check helps to spot a bad mesh: strongly distorted, inverted or nearly
 degenerate elements reduce accuracy and can slow convergence.
@@ -99,8 +101,8 @@ Both numbers are printed with `%g`.
 - For an axisymmetric element group every point volume includes the radius
   factor `2 pi r`, so the ratio reflects radius-weighted volumes.
 - Several internal element passes set the factor to zero while they call
-  `pol()`, so no warning is printed there: mesh mapping in `map.cc`, element
-  force in `calcul_force.cc`, element removal in `mesh_remove.cc`,
+  `pol()`, so no warning is printed there: integration-point state convection in
+  `convect_intpnt_state()` (`map.cc`), element force in `calcul_force.cc`, element removal in `mesh_remove.cc`,
   `element_dof_nodal_set()` (`miscel.cc`) and `element_intpnt_set()`
   (`polynom.cc`), and the integration point reset in `data.cc`.
 

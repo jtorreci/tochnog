@@ -5,7 +5,7 @@ Selects geometric entities where a pressure boundary can close itself when water
 **Status:** complete
 
 ## Description
-Selects a geometric entity of the flow domain as a seepage face. For a node on that entity, `bounda()` takes the dot product of the nodal `groundflow_velocity` and the entity normal. When that value is below `-groundflow_seepage_eps`, the pressure condition that `bounda_dof` writes on the node is dropped. Outward flow, or inflow below the tolerance, leaves the pressure condition in place. A free exit face can therefore open and close as the solution advances.
+Selects a geometric entity of the flow domain as a seepage face. For a node on that entity that is not already listed in `groundflow_seepage_node`, `bounda()` takes the dot product of the nodal `groundflow_velocity` and the entity normal. When that value is below `-groundflow_seepage_eps`, the pressure condition that `bounda_dof` writes on the node is dropped. Outward flow, or inflow below the tolerance, leaves the pressure condition in place. A node listed in `groundflow_seepage_node` bypasses this geometry evaluation and its flow component stays zero. A free exit face can therefore open and close as the solution advances when geometry selection is used.
 
 The test applies only to pressure boundary conditions (`-pres` or `-topres`). It requires the `groundflow_pressure` unknown and runs only when the `groundflow_seepage_eps` record is present; that record switches the seepage test on (see [groundflow_seepage_eps](groundflow_seepage_eps.md)). It also needs the `groundflow_velocity` unknown: when that unknown is absent the velocity component is zero, so a positive tolerance never releases the condition.
 

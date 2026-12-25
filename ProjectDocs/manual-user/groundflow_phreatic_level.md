@@ -49,7 +49,7 @@ end_data
 Inspect `pres` and the calculated total pressure. The example uses a horizontal level at `y = 2.5` in two-dimensional table form.
 
 ## Notes
-For a pressure analysis, `p_total = pres - rho*g_vert*z` and `p_static = rho*g_vert*(level - z)`. The legacy spelling `groundflow_phreaticlevel` is also accepted. `groundflow_phreatic_bounda` controls the free-surface constraint and `groundflow_phreatic_project` selects nearest-point projection in two dimensions. The record is registered in `db_records.cc`; `groundfl.cc` `groundflow_phreatic_coord()` evaluates it.
+For a pressure analysis, `p_total = pres - rho*g_vert*z` and `p_static = rho*g_vert*(level - z)`. The legacy spelling `groundflow_phreaticlevel` is also accepted. `groundflow_phreatic_bounda` controls the free-surface constraint and `groundflow_phreatic_project` selects nearest-point projection in two dimensions. In `check.cc`, `check()` requires at least one of `materi_stress` or `groundflow_pressure`. The record is registered in `db_records.cc`; `groundfl.cc` `groundflow_phreatic_coord()` evaluates the level and the static pressure, and `groundfl.cc` `groundflow_phreatic_apply()` applies the free-surface constraint and projection.
 
 ## Differences with the Professional version
 [PHREATIC-BOUNDA-NO-POST](../DIVERGENCES-PROFESSIONAL.md) records the total-pressure post-processing difference with `groundflow_phreatic_bounda -no`. [PHREATIC-PROJECT-3D](../DIVERGENCES-PROFESSIONAL.md) records that nearest-point projection is limited to a two-dimensional level line.

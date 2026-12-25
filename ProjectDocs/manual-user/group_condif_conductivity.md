@@ -58,4 +58,4 @@ Because the tensor is diagonal in the global axes, a layered material with obliq
 
 ## Differences with the Professional version
 - [CONDIF-DATA-DEFAULT](../DIVERGENCES-PROFESSIONAL.md): a `-condif` group without any `group_condif_*` record runs here with default values; the Professional stops with a missing-data error for the group.
-- The row `C29` in [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md): with several values per direction this program applies each value as the conductivity of its own direction. The Professional accepts the same count but uses only the first value for every direction. A single value gives the same result in both programs.
+- The row `C29` in [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md): with several values (one per space direction), this program applies each value to its own direction. The Professional accepts the same count but uses only the first value for every direction. A single value gives the same result in both programs.

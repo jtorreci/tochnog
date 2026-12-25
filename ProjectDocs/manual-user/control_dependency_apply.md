@@ -96,7 +96,7 @@ end_data
 - Implementation: metadata in `db_records_initialize()` (`db_records.cc`);
   the switch is read in `get_group_data_step_values()` and applied in
   `get_group_data()` (`group.cc`). `get_group_data_freeze()` (`group.cc`),
-  called by `elem()` (`elem.cc`) around the parallel element loop, freezes the
+  called by `element_loop()` (`elem.cc`) around the parallel element loop, freezes the
   switch and highest dependency index for one assembly.
 - `get_group_data_step_values()` initializes the effective switch to `-yes`,
   reads the global `dependency_apply`, then overwrites it with

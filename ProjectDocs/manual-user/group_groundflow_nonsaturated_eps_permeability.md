@@ -53,7 +53,7 @@ options_processors 1
 options_stabilization -static
 end_data
 ```
-The uniform head -20 and the water weight create suction toward the top of the column. The relative permeability there never drops below `1.e-4`, even where the Mualem formula would give a smaller value.
+The uniform head -20 and the water weight create suction toward the top of the column. The example sets the floor explicitly to its default value. Inspect `gsat` for the saturation profile; this example does not demonstrate a case where the Mualem factor falls below the floor.
 
 ## Notes
 Registered in `db_records.cc` (`db_records_initialize()`) as a double-precision record of length one in class `GROUNDFLOW`, with `group_type` required at the same index. `groundda.cc` `groundflow_data()` starts with the local default `1.e-4`, reads the record only inside the active van Genuchten branch, and applies the floor after clamping the Mualem factor at zero. The porosity for the non-saturated capacity term comes from `group_groundflow_porosity` (also accepted as `group_porosity`).
