@@ -1,83 +1,88 @@
 # control_restart
 
+Restarts the calculation from the initial state at a control index.
+
+**Status:** complete
+
 ## Description
 
-`control_restart index -yes` restarts the calculation at the start of
-control index `index` from the initial state (manual Professional
-6.368):
+`control_restart index -yes` puts the model back into its initial state during control index `index`:
 
-- the mesh is the undeformed mesh (`node` reset to the start
-  coordinates of the current, possibly refined, mesh);
-- the nodal dofs (`node_dof`) are reset to their initial values;
-- `time_current` is reset to the initial time;
-- the integration-point state (stresses, strains, plastic strains,
-  history variables kept per integration point in `element_intpnt_dof`) is
-  rebuilt from the reset nodal dofs (since F4 T6c, 2026-10-11).
+- the mesh is the undeformed mesh: `node` is set back to `node_start_refined`, the coordinates of the current, possibly refined mesh;
+- the nodal dofs `node_dof` are set back to `node_dof_start_refined`, their initial values;
+- `time_current` is set back to its start value;
+- for every active element the flag `element_dof_initialised` is cleared and the damage effective stress `element_intpnt_materi_stress_effective` is zeroed, so the integration-point state (stresses, strains, plastic strains and history variables kept in the integration points) is rebuilt from the reset nodal dofs.
 
-This lets you calculate path dependent behaviour (plasticity, damage)
-completely from the start, typically on a mesh refined by an earlier
-`control_refine_locally` pass.
+Use it to calculate a path-dependent behaviour, such as plasticity or damage, completely from the start, typically on a mesh that an earlier pass has refined, or on a start state that the first phase of the run has prepared.
 
-Before F4 T6c the GNU kept the old integration-point state after a
-restart: a run restarted after loading continued from the loaded
-stresses (an elastic probe gave sigyy +52.08 instead of -52.08).
+Element histories that are not integration-point dofs keep their values over the restart, for example the truss force `element_truss_force`, the spring force `element_spring_force` and the interface history records.
 
-## Usage
+The restart is done by `restart()` in `restart.cc`, which `step_close()` in `top.cc` calls. Give the record a control index of its own, without time steps, between the phases of the calculation.
+
+## Syntax
 
 ```
-control_restart  index  -yes
+control_restart index switch
 ```
 
-| parameter | meaning |
+`control_restart` is an INTEGER record of one value, as `db_records_initialize()` in `db_records.cc` defines it.
+
+## Parameters
+
+| Parameter | Meaning |
 |---|---|
-| `index` | control index at whose start the restart is done |
-| `-yes` / `-no` | restart or not |
+| `index` | Control index in which the restart is done. |
+| `switch` | `-yes` restarts. `-no` does nothing. |
 
 ## Example
 
-Unit quad4, top edge pushed down with vely -1e-2, Drucker-Prager
-(`validation-suite/test-2026/control_restart_reset_ip1.dat`):
-
-```
-control_timestep 10 0.1 1.0
+```tochnog
+(
+Run five steps, restart from the initial state, and run five more.
+)
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_displacement
+materi_stress
+materi_strain_elasti
+end_initia
+node 1 0 0
+node 2 1 0
+node 3 0 1
+node 4 1 1
+element 1 -quad4 1 2 3 4
+group_type 0 -materi
+group_materi_memory 0 -total_linear
+group_materi_elasti_young 0 1000.
+group_materi_elasti_poisson 0 0.3
+geometry_line 1 0 0 1 0 0.01
+geometry_line 2 0 0 0 1 0.01
+geometry_line 3 0 1 1 1 0.01
+bounda_dof 0 -geometry_line 1 -vely
+bounda_dof 1 -geometry_line 2 -velx
+bounda_dof 2 -geometry_line 3 -vely
+bounda_time 2 0 0 1 0.02
+control_timestep 10 0.05 0.05
 control_restart 20 -yes
-control_timestep 30 0.1 0.5
+control_timestep 30 0.05 0.05
+check_combination -no
+end_data
 ```
 
-The result at t 0.5 equals a fresh 0.5 run (Professional 02-08-2026):
-sigyy -24.1835 at node 4. The elastic copy (`control_restart_reset_ip2`)
-gives sigyy -52.0833, eptyy -5e-3.
+Control index 20 has no time steps: the run takes the step of index 10, restarts in index 20, and then takes the step of index 30 from the initial state.
 
-## What is reset and what is kept
+## Notes
 
-Reset with the integration-point state (= Professional 02-08-2026):
-
-- the continuum stresses, strains and history variables;
-- the damage state (`materi_damage`): the damage and the stored
-  effective stress start again from zero, so a restarted damage run
-  equals a fresh run (`control_restart_damage1`: sigxx 3852657.68538,
-  dam 0.451188363906; before 2026-11-30 the GNU kept the effective stress
-  and gave three times that stress).
-
-Kept over a restart by both programs (element history outside the
-integration points):
-
-- `element_truss_force` (probe 1.5 in both);
-- the interface history (normal/shear stress -1.5 / 1.5 after a restart
-  vs -0.5 / 0.5 in a fresh run), `control_restart_interface_history1`;
-- the spring force (0.15 vs 0.05, `-total_linear` and `-updated`),
-  `control_restart_spring_history1`;
-- the contact-spring force (-0.867347 / 0.340237 after a restart vs
-  -0.357143 / 0.192308 in a fresh run), `control_restart_contact_spring_history1`;
-- the tendon strain and stress (GNU only: the Professional 02-08-2026
-  has no tendons; kept as the truss force).
-
-The undrained pressure equals the Professional (probe).
+- A restart does not touch element histories that lie outside the integration points, see the list in the description.
+- The restart runs in `step_close()` in `top.cc`; when the control index of the record also has time steps, every step of that index ends with a restart.
+- The run ends normally after the restart; a restart is not a stop.
 
 ## Differences with the Professional version
 
-- Step counters: `number_steps`, `number_timesteps` (steps of the current
-  control index, so it starts again at every index, with or without a
-  restart), `number_timesteps_total` and `number_iterations` are written
-  as by the Professional since C156 (2026-12-03, see
-  [number_steps](number_steps.md)).
+No known differences.
+
+## See also
+
+- [control_timestep](control_timestep.md)
+- [number_steps](number_steps.md)
