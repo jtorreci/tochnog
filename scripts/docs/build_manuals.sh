@@ -55,6 +55,9 @@ build_one() {
         copy_figures "$ROOT/validation-suite" "$source"
     else
         copy_figures "$1" "$source"
+        # Part I chapters keep their figures in book/fig/; merge them into the
+        # same generated fig/ directory so HTML and PDF resolve fig/<name>.
+        copy_figures "$1/book" "$source"
     fi
 
     echo "Building $manual HTML"

@@ -31,25 +31,12 @@ switch word.
 
 ## Node lists and ranges
 
-Records that accept an index range use an opening `-ra` and a closing `-ra`.
-The contents can be an explicit list:
-
-```
--ra 1 4 7 9 -ra
-```
-
-or a generated sequence:
-
-```
--ra -from 1 -to 9 -step 2 -ra
-```
-
-The explicit form above selects exactly 1, 4, 7 and 9; the generated form
-selects 1, 3, 5, 7 and 9. `-from` sets the first value, `-to` the inclusive
-last value, and `-step` the increment; an omitted step defaults to 1. A pair
-such as `-ra 1 100 -ra` is a list of two nodes, not every node from 1 through
-100. The spellings `-range` and `-node_set <name>` are not general range
-syntax. See [Ranges](ranges.md).
+Records that accept an index range use `-ra` delimiters. An explicit list and a
+generated `-from ... -to ... -step ...` sequence have different meanings: `-ra
+1 100 -ra` contains only the two values 1 and 100. The [Input file](input_file.md)
+chapter gives the complete syntax and a runnable example; [Ranges](ranges.md)
+describes the record mechanism. The spellings `-range` and `-node_set <name>`
+are not general range syntax.
 
 ## Degree-of-freedom names
 

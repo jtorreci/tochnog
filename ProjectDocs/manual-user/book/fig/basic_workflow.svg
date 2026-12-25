@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="600.3pt" height="258.336pt" viewBox="0 0 600.3 258.336" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>Matplotlib v3.11.1, https://matplotlib.org/</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="figure_1">
+  <g id="patch_1">
+   <path d="M 0 258.336
+L 600.3 258.336
+L 600.3 0
+L 0 0
+z
+" style="fill: #ffffff"/>
+  </g>
+  <g id="axes_1">
+   <g id="patch_2">
+    <path d="M 30.636 195.03072
+L 171.252 195.03072
+Q 185.8995 195.03072 185.8995 188.93232
+L 185.8995 64.52496
+Q 185.8995 58.42656 171.252 58.42656
+L 30.636 58.42656
+Q 15.9885 58.42656 15.9885 64.52496
+L 15.9885 188.93232
+Q 15.9885 195.03072 30.636 195.03072
+z
+" clip-path="url(#pb2d159b543)" style="fill: #24557a; fill-opacity: 0.070588; stroke: #24557a; stroke-width: 1.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_3">
+    <path d="M 229.842 195.03072
+L 370.458 195.03072
+Q 385.1055 195.03072 385.1055 188.93232
+L 385.1055 64.52496
+Q 385.1055 58.42656 370.458 58.42656
+L 229.842 58.42656
+Q 215.1945 58.42656 215.1945 64.52496
+L 215.1945 188.93232
+Q 215.1945 195.03072 229.842 195.03072
+z
+" clip-path="url(#pb2d159b543)" style="fill: #5b4818; fill-opacity: 0.070588; stroke: #5b4818; stroke-width: 1.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_4">
+    <path d="M 429.048 212.10624
+L 569.664 212.10624
+Q 584.3115 212.10624 584.3115 206.00784
+L 584.3115 47.44944
+Q 584.3115 41.35104 569.664 41.35104
+L 429.048 41.35104
+Q 414.4005 41.35104 414.4005 47.44944
+L 414.4005 206.00784
+Q 414.4005 212.10624 429.048 212.10624
+z
+" clip-path="url(#pb2d159b543)" style="fill: #285d3a; fill-opacity: 0.070588; stroke: #285d3a; stroke-width: 1.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_5">
+    <path d="M 179.110727 126.72864
+Q 200.545837 126.72864 220.4157 126.72864
+" clip-path="url(#pb2d159b543)" style="fill: none; stroke: #444444; stroke-width: 1.4; stroke-linecap: round"/>
+    <path d="M 214.0157 123.52864
+L 220.4157 126.72864
+L 214.0157 129.92864
+z
+" clip-path="url(#pb2d159b543)" style="fill: #444444; stroke: #444444; stroke-width: 1.4; stroke-linecap: round"/>
+   </g>
+   <g id="patch_6">
+    <path d="M 378.316727 126.72864
+Q 399.751837 126.72864 419.6217 126.72864
+" clip-path="url(#pb2d159b543)" style="fill: none; stroke: #444444; stroke-width: 1.4; stroke-linecap: round"/>
+    <path d="M 413.2217 123.52864
+L 419.6217 126.72864
+L 413.2217 129.92864
+z
+" clip-path="url(#pb2d159b543)" style="fill: #444444; stroke: #444444; stroke-width: 1.4; stroke-linecap: round"/>
+   </g>
+   <g id="text_1">
+    <text style="font-weight: 700; font-size: 12px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #24557a" x="100.944" y="96.866149" transform="rotate(-0 100.944 96.866149)">Input model</text>
+   </g>
+   <g id="text_2">
+    <text style="font-size: 10px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif" transform="translate(75.586969 135.891437)">model.dat</text>
+    <text style="font-size: 10px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif" transform="translate(51.909625 150.391437)">initialization + data</text>
+   </g>
+   <g id="text_3">
+    <text style="font-weight: 700; font-size: 12px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #5b4818" x="300.15" y="96.866149" transform="rotate(-0 300.15 96.866149)">Tochnog calculation</text>
+   </g>
+   <g id="text_4">
+    <text style="font-size: 10px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif" transform="translate(250.948437 135.891437)">fields and elements</text>
+    <text style="font-size: 10px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif" transform="translate(263.678125 150.391437)">control indices</text>
+   </g>
+   <g id="text_5">
+    <text style="font-weight: 700; font-size: 12px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #285d3a" x="499.356" y="87.986879" transform="rotate(-0 499.356 87.986879)">Results</text>
+   </g>
+   <g id="text_6">
+    <text style="font-size: 10px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif" transform="translate(473.244281 132.056541)">model.dbs</text>
+    <text style="font-size: 10px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif" transform="translate(456.246625 146.163572)">GiD / Gmsh / VTK</text>
+    <text style="font-size: 10px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif" transform="translate(446.548969 160.087791)">Tecplot / FRD / tables</text>
+   </g>
+   <g id="text_7">
+    <text style="font-size: 10px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #333333" x="300.15" y="236.658527" transform="rotate(-0 300.15 236.658527)">tn.log records the progress and diagnostics of the run</text>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="pb2d159b543">
+   <rect x="7.2" y="7.2" width="585.9" height="243.936"/>
+  </clipPath>
+ </defs>
+</svg>
