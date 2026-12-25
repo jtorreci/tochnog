@@ -141,3 +141,5 @@ odd/factory/w11-team-a.md
 - WA5: no file outside the allowed surfaces changes, and the docs gate passes.
 
 ## Log
+
+- coder 2026-12-25 18:41 commit 6aa5461b: Rewrote pages 1-10 against `db_records.cc` and the mesh routines. Slice checks passed: strict pages 10/10 with 0 errors, examples 10/10, Professional overlap 0/10. Unit work continues.
