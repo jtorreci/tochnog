@@ -46,6 +46,12 @@ case "$wave-$TEAM-$ROLE" in
   10-A-CODER|10-B-TESTER|10-D-CODER) model=kimi-coding/k3.1-pro ;;
   10-A-TESTER|10-B-CODER|10-C-TESTER|10-D-TESTER) model=minimax/MiniMax-M3 ;;
   10-C-CODER)                    model=kimi-coding/k3.1-pro ;;  # Gemini quota exhausted in r1
+  # Wave 11, keyword reference rewrite (odd/factory/w11-team-*.md; ping 2026-12-25: Kimi, MiniMax, deepseek-flash, Gemini OK).
+  11-A-CODER|11-C-CODER|11-E-CODER|11-G-CODER) model=kimi-coding/k3.1-pro ;;
+  11-B-CODER|11-D-CODER|11-F-CODER|11-H-CODER) model=minimax/MiniMax-M3 ;;
+  11-A-TESTER|11-C-TESTER|11-E-TESTER|11-G-TESTER) model=minimax/MiniMax-M3 ;;
+  11-B-TESTER|11-F-TESTER) model=kimi-coding/k3.1-pro ;;
+  11-D-TESTER|11-H-TESTER) model=deepseek/deepseek-flash ;;
   # Wave 9, documentation (odd/tasks/docs-audit-gnu-style.md; pinged 2026-12-23: deepseek-v4-pro
   # and Nemotron fail, Kimi, MiniMax, Gemini and deepseek-flash answer).
   9-A-CODER|9-B-TESTER|9-D-CODER) model=kimi-coding/k3.1-pro ;;
