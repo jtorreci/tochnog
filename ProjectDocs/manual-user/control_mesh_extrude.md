@@ -19,7 +19,7 @@ control_mesh_extrude_contact_spring_element_group_new index new_group_0 [new_gro
 control_mesh_extrude_contact_spring_element_group index old_group_0 [old_group_1 ...]
 ```
 
-Only the first record is required. The model must have `number_of_space_dimensions 3`.
+Only the first record is required. The model must have `number_of_space_dimensions 3`: the extrusion writes three coordinates for every new node, so a model with fewer space dimensions stops with `Length too small of : node`. The program does not check this itself.
 
 ## Parameters
 
@@ -31,7 +31,7 @@ Only the first record is required. The model must have `number_of_space_dimensio
 | `direction` | `-z` by default; `-y` extrudes along y and moves the input y coordinate to z. |
 | `old_groups_and_new_groups` | First the old group numbers, then one new group per old group and coordinate interval. A negative new group suppresses elements in that interval. Unlisted groups are retained. |
 | `new_group_n` | Group for contact springs generated between the first and last planes. One value applies to all springs. |
-| `old_group_n` | Restricts contact-spring generation to nodes attached to these old groups. |
+| `old_group_n` | Restricts contact-spring generation to nodes attached to these old groups. It is used only when more than one `new_group_n` value is given; with a single new group the list is ignored and every node of the extruded elements gets a spring. |
 
 ## Example
 

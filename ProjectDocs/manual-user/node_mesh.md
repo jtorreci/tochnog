@@ -67,7 +67,7 @@ No output of its own; the switch changes the node coordinates in `node` and the 
 ## Notes
 
 - `node_options_mesh()` in `general.cc` starts from the global `mesh` value and overrides it per dimension; `locate()` in `locate.cc` moves a node in the dimensions marked `-follow_material` by its velocity times the time step, and `general.cc` drops the material convection term in the rows of a node that follows the material.
-- `control_mesh_map` also uses the per-node switch when it maps the mesh back.
+- `convect_intpnt_state()` in `map.cc`, the convection of the integration-point state, also uses the per-node switch.
 - Only the continuum element equations and the node motion read `node_mesh`: `beam`, `truss`, `spring`, `conspr` and `contact` read the global `mesh` record only.
 - A `mesh` record in the input needs `materi_velocity` in the initialization part; without it the run stops with `Error: materi_velocity should be initialized.`
 - In a model with `materi_displacement` the node coordinates are kept fixed, because `top()` forces the global mesh to `-fixed_in_space`; the node motion of `locate()` runs in a `materi_velocity` model without displacement.

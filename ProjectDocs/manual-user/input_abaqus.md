@@ -13,7 +13,7 @@ The conversion runs while the data part is read, in two steps:
 1. `input_abaqus -yes` arms the import and must come before the trigger.
 2. `input_abaqus_continue -yes` runs the conversion at the point where it stands: it reads `abaqus.inp` and writes `tochnog_abaqus.dat`. The filter records (`input_abaqus_name`, `input_abaqus_set`) and the group switch (`input_abaqus_group`) must therefore precede it, and the `include tochnog_abaqus.dat` line must follow it.
 
-`input_abaqus`, `input_abaqus_continue` and `input_abaqus_mesh` are read as switches by the input reader and are not stored in the database; the other `input_abaqus_*` records are ordinary records.
+`input_abaqus` and `input_abaqus_continue` are read as switches by the input reader and are not stored in the database; the other `input_abaqus_*` records are ordinary records, including `input_abaqus_mesh`, which no routine reads.
 
 ## Syntax
 
@@ -104,7 +104,7 @@ The run ends normally with `CPU time` and no error. To import a mesh instead, pu
 - `*Elastic` gives the Young's modulus in the first comma-separated field and the Poisson ratio in the second. When the file has several `*Elastic` data lines, the last one read is used. The group records are appended at the end of `tochnog_abaqus.dat`, and only when that Young's modulus is larger than 0; the Poisson ratio is written only when it is larger than 0, so an `*Elastic` line with Poisson 0 produces no `group_materi_elasti_poisson` record.
 - The generated material uses `group_materi_memory 0 -updated_without_rotation`. With that memory the initialization part must declare `materi_velocity` and `materi_stress` and must not declare `materi_displacement`, otherwise the run stops with `Error: materi_displacement should not be initialized.` (`stress.cc`).
 - The `-quad9` record written for a CPS8, CPE8, CAX8 or M3D8 element lists the eight node numbers of the Abaqus card. Tochnog's `-quad9` element needs nine nodes, so the run stops with `Error detected for data item : element` when such an element is calculated; supply the centre node before calculating with it.
-- A line of `abaqus.inp` longer than 99 characters is split by the reader, because the line buffer holds `MCHAR` characters; keep the lines shorter.
+- A line of `abaqus.inp` of 100 characters or more ends the read loop: the line is not read and the rest of the file is ignored, because the line buffer holds `MCHAR` characters; keep the lines shorter.
 - `input_abaqus` and `input_abaqus_continue` are read in the data part; a missing `input_abaqus -yes` before `input_abaqus_continue -yes` leaves the import off.
 - No input of `validation-suite/test-2026/` uses `input_abaqus`.
 

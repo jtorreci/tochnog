@@ -60,7 +60,7 @@ The element is active again after control index 20 because its deletion factor d
 
 ## Notes
 
-A final deletion factor greater than `1 - 1.e-10` completely removes an element. The records are defined in `db_records.cc`; `delete_geom()` in `delete.cc` handles both gradual deletion and the stop operation.
+A deletion factor of `1.e-6` or less, the constant `EPS_ELEMENT_DELETE_FACTOR` in `delete.cc`, removes the element from the mesh. Above that value the factor is stored in the record `element_delete_factor` and the element is deleted gradually, with its stiffness scaled by the factor. The records are defined in `db_records.cc`; `delete_geom()` in `delete.cc` handles both gradual deletion and the stop operation.
 
 ## Differences with the Professional version
 

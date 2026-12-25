@@ -70,7 +70,7 @@ In the database, node 5 reports a recovered strain numerator of twice its nodal 
 - The recovered numerator needs the stress slot of the dof list, that is, `materi_stress` in the initialization part. Without it the strain components keep the residual of the incremental update.
 - `node_rhside` is also read as `-node_rhside` in the value name of a `target_item`; its dof names are those of `dof_label`.
 - The element force and the moment of a boundary follow from the same record with [post_node](post_node.md), for example `post_node 0 -node_rhside -sum -geometry_line 1`.
-- `node_rhside_previous` keeps a copy of the assembled right-hand side of the previous step for `bounda_time_until_force` and for [post_node_rhside_ratio](post_node_rhside_ratio_method.md).
+- `node_rhside_previous` keeps a copy of the assembled right-hand side of the previous step, read by `bounda_time_until_force` in `bounda.cc`.
 
 ## Differences with the Professional version
 

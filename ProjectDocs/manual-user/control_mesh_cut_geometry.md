@@ -62,7 +62,7 @@ The right element is removed. Its former action on the surviving element is repr
 
 ## Notes
 
-The force calculation requires `materi_stress` and integration-point stresses. The supported elements are the tensor-product families used by `mesh_cut()`; unsupported element types and axisymmetric or interface cuts are rejected. The records are defined in `db_records.cc`; `mesh_cut()` in `delete.cc` performs the operation.
+The force calculation requires `materi_stress` and integration-point stresses. The supported elements are the tensor-product families used by `mesh_cut()`; unsupported element types, axisymmetric groups and `-quad6` interface elements are rejected. An interface element of another type, such as the `-quad4` of a converted `-bar2`, is cut as a continuum element. The records are defined in `db_records.cc`; `mesh_cut()` in `delete.cc` performs the operation.
 
 ## Differences with the Professional version
 

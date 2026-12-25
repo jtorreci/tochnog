@@ -44,7 +44,7 @@ control_mesh_gid_batch 10 -yes
 end_data
 ```
 
-The working directory contains `GidMeshBatch.bch`. If GiD and the Tochnog GiD problem type are installed, the generated mesh is also copied to `10.dat`.
+The working directory holds `GidMeshBatch.bch` while GiD runs; the file is removed after a successful run. When GiD is not on `PATH`, or when the mesh cannot be copied, the batch file is kept and a warning is printed. If GiD and the Tochnog GiD problem type are installed, the generated mesh is also copied to `10.dat`.
 
 ## Output
 

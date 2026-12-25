@@ -29,7 +29,7 @@ node_dof_start_refined    index  value_0 value_1 ... value_(nuknwn-1)
 |---|---|---|
 | `node_dof` | Real values, one per dof slot of the node. | The current dof value of the node, in the order of `dof_label`. The solver and the material update rewrite it at every iteration, and the database prints it. |
 | `node_dof_start_refined` | Real values, one per dof slot. Optional: when absent, the program copies `node_dof` at the start of the calculation and for every node read later. | The dof state at the start of the analysis. Refinement, element splitting, mapping and the sweep of a two-dimensional run use it to interpolate the dofs of new nodes, and the inverse calculation restores it between its parameter passes. |
-| `node_dof_previous_step` | None. The record is internal (`external` 0): it can be neither given nor printed. | A copy of the dofs at the start of the current time step, taken by `top()` before the iterations. The apparent-stiffness operators of `post_calcul` compare it with the converged values of the step. |
+| `node_dof_previous_step` | None in practice: the record is internal (`external` 0), so it is not printed, but the input reader accepts the name and `top()` overwrites it. | A copy of the dofs at the start of the current time step, taken by `top()` before the iterations. The apparent-stiffness operators of `post_calcul` compare it with the converged values of the step. |
 | `node_dof_tmp` | None. The record is internal (`external` 0). | A work array of the element routines in `elem.cc`; it is created and deleted while the elements are processed. |
 | `node_dof_calcul` | Not a record to set. The record reader accepts the name, but the program deletes and rebuilds the record on every `calculate()` call of `calcul.cc` when a `post_calcul` record is present. | The per-node results of the `post_calcul` items in the order of their definitions; its length grows with the number of items. |
 
@@ -73,7 +73,7 @@ The database lists `dof_label` with eight labels: `-velx -disx -sigxx -sigxy -si
 ## Notes
 
 - An input `node_dof` record holds the complete dof vector of a node: a record with a different number of values stops with `Problem reading : node_dof` and the expected number of values.
-- A `node_dof` record of one node is a separate record; `input()` in `input.cc` gives a node brought in by a mesh import a zero `node_dof` and a `node_start_refined` copy.
+- A `node_dof` record of one node is a separate record; `input_control_input()` in `input.cc` gives a node brought in by a mesh import a zero `node_dof`, a `node_start_refined` copy of the node coordinates and a `node_dof_start_refined` copy of the zero dofs.
 - A dof that a `bounda_dof` record prescribes is overwritten by the prescribed value in every iteration, so an initial value there has no effect.
 - The per-node values of a recovered field are the same slots as the principal dofs; their right-hand side and left-hand side counts are [node_rhside](node_rhside.md) and [node_lhside](node_lhside.md).
 - The record `node_dof_calcul` is also read back as `-node_dof_calcul` in `target_item` and post-processing items; [post_node](post_node.md) sums or averages nodal records such as `node_dof`.

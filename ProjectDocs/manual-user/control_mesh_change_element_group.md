@@ -6,7 +6,7 @@ Assigns a new element group to every element in a selected group.
 
 ## Description
 
-Use this record to change material or other group-dependent properties without changing the mesh connectivity. Elements without an `element_group` record belong to group 0 and are included when `group_from` is 0.
+Use this record to change material or other group-dependent properties without changing the mesh connectivity. An element without an `element_group` record counts as group 0, so it is selected when `group_from` is 0; the run then stops with `Error detected for data item : element_group`, because the new group cannot be written for an element that has no group record. Give every element an `element_group` record before changing a group.
 
 ## Syntax
 

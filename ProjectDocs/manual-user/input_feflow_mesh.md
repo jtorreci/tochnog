@@ -92,7 +92,7 @@ The run ends normally with `CPU time` and no error. To import a mesh instead, pu
   - a line of the element block holds the element number followed by its node numbers; the element number becomes the Tochnog element number and at most nine node numbers are read.
 - `feflow.dac` is read with the same line format as `feflow.fem`; a native binary FEFLOW result file is not parsed.
 - An element with eight node numbers is stored as `-quad9` with those eight nodes. Tochnog's `-quad9` element needs nine nodes, so the run stops with `Error detected for data item : element` when such an element is calculated; supply the centre node before calculating with it.
-- A line longer than 99 characters is split by the reader, because the line buffer holds `MCHAR` characters; keep the lines shorter.
+- A line of 100 characters or more ends the read loop: the line is not read and the rest of the file is ignored, because the line buffer holds `MCHAR` characters; keep the lines shorter.
 - `input_feflow_fem` and `input_feflow_mesh_hydraulic_head` are ordinary records and are stored in the database; `input_feflow_mesh` is a switch of the input reader and is not stored.
 - No input of `validation-suite/test-2026/` uses `input_feflow_mesh`.
 

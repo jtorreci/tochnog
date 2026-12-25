@@ -71,7 +71,7 @@ The URL in the header comment is longer than 99 characters and is accepted becau
 
 - `input_word()` in `input.cc` reads each word with a field width of `MCHAR` characters (99 plus the terminating zero) and then looks at the next character of the stream. A character that is not white space means the word was split. The split is accepted when the word is read while a comment is skipped or when it begins with `(`; otherwise the input error is raised. `input_skip_comment()` in `input.cc` reads the following pieces with the skip flag set, so the parenthesis count sees every character of the comment.
 - Every word read of an input file goes through `input_word()`: the initialization part (`input()`), the data part (`input_read_string()`), comments (`input_skip_comment()`), the runtime file and `control_input` (`input_simple_records()`), and the skipped section words of a gmsh mesh file (`input_gmsh_read()`).
-- `input_abaqus_read()` and `input_feflow_read()` in `input.cc` read whole lines with a buffer of `MCHAR` characters instead of words; a longer line is split into pieces that are read as further lines.
+- `input_abaqus_read()` and `input_feflow_read()` in `input.cc` read whole lines with a buffer of `MCHAR` characters instead of words; a line of 100 characters or more ends the read loop, so that line and the rest of the file are not read.
 - Validation inputs in `validation-suite/test-2026/`: `input_long_comment_word1` (long words in comments, including one that closes the comment) and `input_long_word_error1` (a record name of 150 characters, expected error `Word too long`).
 
 ## Differences with the Professional version

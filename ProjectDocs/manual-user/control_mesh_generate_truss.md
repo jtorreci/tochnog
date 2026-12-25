@@ -25,7 +25,7 @@ The second record is optional and also controls truss-beam generation.
 | `element_group` | Integer group assigned to the generated trusses. |
 | `geometry_entity` | Geometry record name with a leading hyphen, such as `-geometry_line`. |
 | `geometry_index` | Integer index of the geometry selecting the nodes. |
-| `switch` | `-yes` connects every ordered pair of selected nodes; the default `-no` generates only along existing element edges. |
+| `switch` | `-yes` connects every pair of selected nodes, each pair once; the default `-no` generates only along existing element edges. |
 
 Node 0 is not allowed in a mesh that uses this generator.
 

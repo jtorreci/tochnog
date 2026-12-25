@@ -26,7 +26,7 @@ node_lhside  node  value_0 value_1 ...
 | `node` | Node number. |
 | `value_n` | One real value per principal dof, in the order of `dof_label`. Solved dofs: the assembled diagonal. Recovered material dofs: the recovery denominator, the count of adjacent elements. |
 
-The record holds one real value per principal dof (`data_length` `ini.npuknwn` in `db_records.cc`), in the same order as `node_dof`. The count is filled at the end of the step by `node_rhside_recovered_absolute()` in `post.cc`, the routine that also forms the matching `node_rhside` numerator.
+The record holds one real value per principal dof (`data_length` `ini.npuknwn` in `db_records.cc`), in the same order as `node_dof`. The stress count is assembled in the element loop, where the recovery weights of every adjacent element are added to the node. At the end of the step `node_rhside_recovered_absolute()` in `post.cc` reads that stress slot and copies it into the other recovered positions, where it forms the matching `node_rhside` numerator.
 
 ## Example
 

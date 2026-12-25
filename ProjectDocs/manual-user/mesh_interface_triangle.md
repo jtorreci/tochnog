@@ -33,7 +33,7 @@ control_mesh_interface_triangle        index  -yes|-no
 | Parameter | Meaning |
 |---|---|
 | `index` | Integer control index. All three records are read at the control index of the run; the plane and the element group must be given at the same index as the switch. |
-| coordinate values | Real coordinates of the plane triangles. Each triangle is three points of three coordinates, nine real values, and the record holds as many triangles as needed. |
+| coordinate values | Real coordinates of the plane triangles. Each triangle is three points of three coordinates, nine real values. The record holds at most `DATA_ITEM_SIZE` (190) values, so at most 21 triangles; a longer record is refused. |
 | `element_group` | Integer element group given to every generated interface element. Default 0 when the record is absent. |
 | switch | `-yes` generates the interfaces at the control index, `-no` or no record does nothing. |
 

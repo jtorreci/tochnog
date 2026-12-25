@@ -6,7 +6,7 @@ Duplicates all elements in one group and assigns the copies to another group.
 
 ## Description
 
-Each copy uses the same nodes as its source element and receives the source element data. Only the element number and group change. This can be used to place different element formulations or group properties on the same connectivity.
+Each copy uses the same nodes as its source element and receives the source element data, except the integration-point state: `element_intpnt_dof`, `element_dof_initialised`, `element_dof` and `nonlocal_element_info` are created again from zero. Only the element number and the group change. This can be used to place different element formulations or group properties on the same connectivity.
 
 ## Syntax
 

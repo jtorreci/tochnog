@@ -66,7 +66,7 @@ The macro record and the two-step time stepping share control index 10. The run 
 
 ## Notes
 
-- The control loop sets a first-step flag when it enters a control index (`step_start_control_entry` in `top.cc`), and `step_start()` clears it after the one-shot operations.
+- The control loop sets a first-step flag when it enters a control index (`step_start_control_entry` in `top.cc`), and `step_start()` copies it into a local flag and clears it before the one-shot operations run.
 - `control_repeat` jumps back into the control loop, so the index is entered again and its one-shot operations run again.
 - Not every mesh record follows this rule. `control_mesh_remove` is evaluated on every step of its control index, `merge()` runs in every step, and `control_mesh_extrude` runs once in the whole run, not once per control index.
 - On one control index the one-shot operations run in a fixed order, independent of the order of the records in the input: `control_mesh_macro`, `control_mesh_copy`, `control_mesh_move`, `control_mesh_switch`, `control_mesh_mirror`. Later in the same step, and also once, `mesh_convert_quad8`, `mesh_convert_hex20`, `mesh_convert_tria6_tria3`, `extrude` and `mesh_map` run.

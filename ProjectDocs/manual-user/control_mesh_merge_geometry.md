@@ -61,7 +61,7 @@ Nodes 5 and 6 coincide with nodes 4 and 3, but they lie on the excluded line, so
 ## Notes
 
 - `merge()` in `merge.cc` implements both records. It runs in every step of `step_start()` in `top.cc`, after the data phase.
-- A node counts as lying on an entity when `geometry()` in `geometry.cc` finds it with the exact projection on the node coordinates.
+- A node counts as lying on an entity when `geometry()` in `geometry.cc` finds it with the exact projection on the `node_start_refined` coordinates, unless the geometry carries a `geometry_node_type` record of its own.
 - Two mergeable nodes are merged when their distance is below the coordinate tolerance of `control_mesh_merge_epscoord` (default `EPS_COORD` in `tochnog.h`).
 - The nodes of an excluded entity are kept as separate nodes even when they coincide exactly with another node.
 - The older GNU spelling `control_mesh_merge_not` is accepted as the same record as `control_mesh_merge_geometry_not`, and the Professional spelling `control_mesh_merge_eps_coord` as the same record as `control_mesh_merge_epscoord`; both names are resolved in `db_number()` in `database.cc`.
