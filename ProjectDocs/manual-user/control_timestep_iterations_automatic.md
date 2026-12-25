@@ -1,63 +1,132 @@
-# control_timestep_iterations_automatic (variable 2-3 values)
+# control_timestep_iterations_automatic
+
+Turns on the automatic time stepping of a control index: the number of equilibrium iterations decides the size
+of the next time step.
+
+**Status:** complete
 
 ## Description
 
-`control_timestep_iterations_automatic` (manual Professional 6.386)
-selects the automatic sub-stepping of the timestep. The record is
-**variable-length**: the Professional parser accepts a short list and
-stops at the next keyword, so both of these forms are valid:
+`control_timestep_iterations_automatic` switches the control index from a fixed number of equilibrium
+iterations to automatic time stepping. After every time step the program looks at the number of iterations
+that step needed and adjusts the size of the next step: a step that converges in few iterations makes the next
+step larger, a step that reaches the maximum number of iterations makes the next step smaller. The iterations
+of one step continue while the convergence ratio `post_node_rhside_ratio` is at least `ratio_criterium`, with
+at least the minimum and at most the maximum number of iterations.
+
+A control index uses the automatic stepping when three conditions hold: the index has a `control_timestep`
+record, the record `timestep_iterations_automatic_apply` is not `-no`, and the index has a
+`control_timestep_iterations_automatic` record. An automatic record at an index without `control_timestep` is
+not read. When the automatic stepping is on, a `control_timestep_iterations` record at the same index is not
+used.
+
+The iteration counts of the automatic stepping are 2 as minimum, 8 as maximum and 4 as wished. The record
+[control_timestep_iterations_automatic_minimum_maximum_wished](control_timestep_iterations_automatic_minimum_maximum_wished.md)
+at the same index replaces those three numbers.
+
+## Syntax
 
 ```
-control_timestep_iterations_automatic <index> ratio_criterium minimal_timestep maximum_timestep
-control_timestep_iterations_automatic <index> ratio_criterium maximum_timestep
+control_timestep_iterations_automatic <index> <ratio_criterium> <minimal_timestep> <maximum_timestep>
+control_timestep_iterations_automatic <index> <ratio_criterium> <maximum_timestep>
 ```
 
-| Value | Meaning |
-|-------|---------|
-| ratio_criterium | the post_node_rhside_ratio criterion that stops the equilibrium iterations |
-| minimal_timestep | the lower bound for the automatically reduced timestep (3-value form only) |
-| maximum_timestep | the upper bound for the automatically grown timestep |
+The record is variable-length with three values at most. The length decides how the values are read:
 
-The slot mapping is length-aware:
+- with three values, the values are `ratio_criterium`, `minimal_timestep`, `maximum_timestep`;
+- with two values, the values are `ratio_criterium`, `maximum_timestep`, and the minimal time step is not given.
 
-- **3-value form** (manual 6.386): `[0]=ratio_criterium`,
-  `[1]=minimal_timestep`, `[2]=maximum_timestep`.
-- **2-value form** (legacy GNU and every input in the test corpus):
-  `[0]=ratio_criterium`, `[1]=maximum_timestep`.
+The values are double precision.
 
-`minimal_timestep` is registered but not consumed by the current GNU
-automatic scheme (the scheme only reduces and grows the step; it has no
-lower bound of its own).
+## Parameters
 
-## Usage
+| Parameter | Meaning |
+|---|---|
+| `index` | Control index; must have a `control_timestep` record. |
+| `ratio_criterium` | Convergence criterion of the equilibrium iterations in the step. The iterations continue while `post_node_rhside_ratio` is at least this value. |
+| `minimal_timestep` | Three-value form only: lower bound of the time step, in time units. No step is made smaller than this value, and a step at this size that still reaches the maximum number of iterations stops the calculation unless `control_timestep_iterations_automatic_stop` is `-no`. |
+| `maximum_timestep` | Upper bound of the time step, in time units. The grown step is cut to this value. The last value of the three-value form, the second value of the two-value form. |
 
-Three values (Professional manual form):
+## Example
 
+```tochnog
+(
+One quad4 with automatic time stepping: the step grows while two
+iterations per step suffice.
+)
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_stress
+materi_strain_elasti
+end_initia
+node 1 0 0
+node 2 1 0
+node 3 0 1
+node 4 1 1
+element 1 -quad4 1 2 3 4
+group_type 0 -materi
+group_materi_memory 0 -updated_linear
+group_materi_elasti_young 0 1000.
+group_materi_elasti_poisson 0 0.3
+geometry_line 1 0 0 1 0 0.01
+geometry_line 2 0 0 0 1 0.01
+geometry_line 3 0 1 1 1 0.01
+bounda_dof 0 -geometry_line 1 -vely
+bounda_dof 1 -geometry_line 2 -velx
+bounda_dof 2 -geometry_line 3 -vely
+bounda_time 2 0 0 1 0.02
+post_point 0 0.5 0.5
+check_combination -no
+control_timestep 0 0.05 1.
+control_timestep_iterations_automatic 0 1.e-4 1.e-6 0.5
+control_print_history 0 -post_point_dof 0 -velx
+end_data
 ```
-control_timestep                200  1.e-6 1.0
-control_timestep_iterations_automatic  200  1.e-3 1.e-6 1.e-3
-```
 
-Two values (legacy form, used by the whole sfnet corpus):
+The time column of `post_point_dof_0_velx.his` shows steps that grow from 0.05 by the factor 1.25 (0.0625,
+0.078125, ...) and a last step of 0.00791 to end at 1.0: each elastic step needs the two minimum iterations,
+and the growth factor is 1 + (4 - 2)/8. The maximum step of 0.5 is not reached in this span.
 
-```
-control_timestep                       5  1.e-7 80.0e-6
-control_timestep_iterations_automatic  5  0.0001 1.0e-6
-```
+## Output
+
+None. The record changes the time steps of the calculation; the steps appear in the files of
+[control_print_history](control_print_history.md) and in `control_print_number_iterations` output.
 
 ## Notes
 
-- The automatic sub-stepping (`control_timestep_iterations_automatic`
-  without `_apply -no`) grows the timestep when a step converges below the
-  wished iteration count and shrinks it otherwise; a step that reaches the
-  maximum iteration count is kept and the next step is four times smaller
-  (no retry, Professional).
-- The record must not swallow the following keyword: a short list ends
-  at the next keyword token (`control_options_solver`,
-  `control_mesh_delete_geometry`, `target_item`, ...), which is what the
-  variable-length registration guarantees.
-- The number of iterations per step is bounded by
-  [control_timestep_iterations_automatic_minimum_maximum_wished](control_timestep_iterations_automatic_minimum_maximum_wished.md)
-  (default 2 8 4; the GNU had 2 20 4 before 2026-11-02). The step-size law
-  is the Professional one (C94, 2026-11-26): see that page. The
-  second value of the 3-value record is the minimal time step.
+- Step-size law, after a step that needed `n` iterations:
+  - `n` below the maximum: the step is kept and the next step is the last one times
+    `1 + (wished - n)/8`, at most `maximum_timestep`. With 2 iterations and wished 4 the factor is 1.25.
+  - `n` at the maximum: the step is kept, the next step is divided by 4 but not below `minimal_timestep`, and
+    that step is left out of `control_print_history`.
+  - `n` at the maximum and the step already at `minimal_timestep`: with
+    `control_timestep_iterations_automatic_stop -yes` (the default) the run ends with
+    "The minimal timestep is reached. The calculation is terminated."; with `-no` the step size stays at
+    `minimal_timestep`.
+- Without `minimal_timestep` (two-value form, or the value 0.) a step smaller than 1.e-4 of the first step of
+  the span is not taken (`EPS_DTIME` in `top.cc`), and the unfinished span ends the run with the warning
+  "the minimal time step size is reached" unless `control_timestep_iterations_automatic_stop` is `-no`.
+- The record must not swallow the next keyword. A short list ends at the next keyword token.
+- The index of the record needs at least one unknown in the initialization part; the input check of
+  `check_data` (`check_unknowns_are_specified()`) rejects the record otherwise.
+- The record is read in `top()` in `top.cc`. The definition is `CONTROL_TIMESTEP_ITERATIONS_AUTOMATIC` in
+  `db_records.cc` (`db_records_initialize()`), which requires `CONTROL_TIMESTEP` at the same index.
+
+## Differences with the Professional version
+
+No known differences.
+
+## See also
+
+- [control_timestep_iterations_automatic_minimum_maximum_wished](control_timestep_iterations_automatic_minimum_maximum_wished.md)
+- [control_timestep](control_timestep.md)
+- [control_timestep_until_data](control_timestep_until_data.md)
+- [control_timestep_adjust_minimum_iterations](control_timestep_adjust_minimum_iterations.md)
+
+## History
+
+- The two-value form is the legacy GNU form; the three-value form adds the minimal time step in the middle
+  (2026-11-26).
+- Default iteration counts 2 8 4, as the Professional (`F5 W1 U4`, 2026-11-02).
+- The step-size law and the minimal-time-step stop follow the Professional (`C94`, 2026-11-26).
