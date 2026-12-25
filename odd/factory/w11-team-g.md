@@ -223,3 +223,19 @@ odd/factory/w11-team-g.md
   `print_mesh_dof_values` record is noted on the mesh page for future developer-documentation work.
   No factory gate was run by the coder.
   STATUS: done
+
+- coder 2026-12-25 21:01 commit 3928763f: slice 7/7 rewrote pages 61-68
+  (`control_print_tabular` through `control_print_vtk_node_method`) with a bounded writer and full parent review.
+  Documented tabular CSV/SQLite output and base-label matrix columns, Tecplot modes and eigen selection, VTK file
+  modes and supported cells, coordinate/dof/post filters, empty cells, and node coordinate methods. Parent
+  corrections: tabular metadata uses `fixed_length = 0`, its status makes no unverified extension claim, and
+  every VTK/Tecplot divergence ID links directly to the tracker. Confirmed in `print_vt.cc` that the `CELLS`
+  counting pass rejects `-tria6` and `-tet4` although later write loops contain branches for them; the page
+  documents this current limitation. Checks run by the parent after corrections: `check_pages.py --strict`
+  8 pages, 0 errors; `run_examples.py` 8 examples, 0 failures; `check_pro_overlap.py` 8 pages, 0 shared prose;
+  `git diff --check` clean. Read-only assessment: passive risk, structural readback complete, no independent
+  verifier required. This is the seventh review slice boundary under the team file's ten-page commit rule.
+  Out-of-scope stale developer pages reported for wave 12: `control_print_tabular.md`,
+  `control_print_vtk_dof_calcul.md`, and `control_print_vtk_dof.md` under `ProjectDocs/manual-developer/`.
+  No factory gate was run by the coder.
+  STATUS: done
