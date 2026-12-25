@@ -1,113 +1,142 @@
 # support_edge_normal
 
+Supports the sides of elements on a distributed elastic foundation, with a normal and a tangential stiffness.
+
+**Status:** complete
+
 ## Description
 
-Distributed support of an edge (Winkler foundation), manual
-Professional 6.1067. The `stiffness_normal` specifies the normal
-stiffness of the support per unit length in 2D and per unit area in
-3D; `stiffness_tangential` the tangential stiffness. The support
-force is computed from the TOTAL DISPLACEMENTS of the side nodes and
-applied as a consistent nodal force; the consistent support stiffness
-also enters the element matrix (without it a body resting on the
-support keeps a zero-energy rigid mode in the velocity matrix and the
-solver breaks down).
+`support_edge_normal` is a distributed support along the side of an element, a Winkler foundation: springs that connect every point of the side to fixed ground. `stiffness_normal` is the stiffness per unit length of the side in 2D and per unit area of the face in 3D, and `stiffness_tangential` is the tangential stiffness. The side can be a 2D edge of any element of the mesh and in 3D the face of a solid element.
 
-Only linear and quadratic isoparametric elements (2D sides, 3D faces).
+The support force follows from the total displacements of the nodes of the side and is applied as a consistent nodal force. With `n` the outward normal of the side, a normal displacement `u_n = u . n` of a node along `n` compresses the support, and the support pushes the node back along `-n`; the tangential displacement is resisted as well. The consistent stiffness of the side also enters the element matrix, so that the iteration is stable and a body that rests on the support does not keep a free rigid mode.
+
+Typical uses are a shallow foundation on an elastic subsoil, a tunnel lining on springs, and an absorbing boundary with dampers.
+
+The record family is implemented as one type of the side-integral machinery of `area()` in `area.cc`. The main record is `SUPPORT_EDGE_NORMAL` in `db_records.cc`; every `support_edge_normal_*` record of this program is read there, and no record of the family is accepted without being used.
+
+## Syntax
 
 ```
 support_edge_normal <index> <stiffness_normal> <stiffness_tangential>
+support_edge_normal_geometry <index> <node_1> <node_2> ...
+support_edge_normal_geometry <index> <geometry_entity> <geometry_index>
 ```
 
-The force direction: with `n` the OUTWARD side normal (pointing into
-the support), a displacement with `u·n > 0` COMPRESSES the support and
-it pushes back along `-n`; the tangential part is resisted along
-`-u_t`.
+The index ties every record of the support together. The second form of `support_edge_normal_geometry` selects the nodes by a geometry record, for example `-geometry_line 1`.
 
-## Side selection (same index)
+## Parameters
 
-The `_geometry` record is required (it can carry a geometry entity
-like `-geometry_line 1` OR a plain node list); the others are
-additional restrictions:
-
-| record | meaning |
+| Parameter | Meaning |
 |---|---|
-| `support_edge_normal_geometry <i> <nodes... or -geometry_line j>` | the supported nodes (required) |
-| `support_edge_normal_element <i> <elements...>` | restrict to these elements |
-| `support_edge_normal_element_group <i> <groups...>` | restrict to these element groups |
-| `support_edge_normal_element_side <i> <elem side...>` | restrict to element/side pairs (side numbers 1-based local) |
-| `support_edge_normal_node <i> <nodes...>` | restrict to these nodes |
-| `support_edge_normal_element_node <i> <elem, local nodes...>` | restrict to element + local node numbers |
+| `index` | Number of the support. All `support_edge_normal_*` records of one support carry the same index. |
+| `stiffness_normal` | Normal stiffness per unit length (2D) or per unit area (3D). |
+| `stiffness_tangential` | Tangential stiffness per unit length or area. |
 
-## Output
+The record `support_edge_normal_geometry` is required. It lists the nodes of the supported side, or gives the geometry entity and its index (`db_records.cc` makes the two records require each other). The other records of the family are restrictions on top of it; when several are given, all must hold:
 
-`node_support_edge_normal_force <node>` (declare per node, ndim
-values): filled with the consistent nodal support force of the last
-assembly sweep, also with several threads (F6 2026-12-07, test
-`support_edge_normal_force_threads1`; before, single-threaded only).
+| Record | Meaning |
+|---|---|
+| `support_edge_normal_element <index> <element> ...` | Only these elements. |
+| `support_edge_normal_element_group <index> <group> ...` | Only elements of these element groups. |
+| `support_edge_normal_element_side <index> <element> <side> ...` | Only these element sides, as pairs of an element number and a side number. The side numbers are those of the side table of the element and start at 1. |
+| `support_edge_normal_node <index> <node> ...` | Only these nodes. A side is loaded only when all its nodes are in the list. |
+| `support_edge_normal_element_node <index> <element> <local node> ...` | Only that element, and inside it the local node numbers given after the element number. The local node numbers count from 0, as in the element connectivity. |
+
+Optional records of the same support:
+
+| Record | Meaning |
+|---|---|
+| `support_edge_normal_damping <index> <c_n> <c_t>` | Viscous damper on the support: normal and tangential coefficient. |
+| `support_edge_normal_damping_automatic <index> <switch>` | `-yes` computes the damping coefficients from the material of the supported element group. |
+| `support_edge_normal_damping_automatic_apparent <index> <switch>` | As `_automatic`, with the apparent modulus from the current nodal stress and strain. |
+| `support_edge_normal_density <index> <d_n> <d_t>` | Distributed mass of the support, normal and tangential. |
+| `support_edge_normal_factor <index> <a_0> <a_1> ...` | Spatial factor of the stiffnesses only, the same helper as `force_factor`. |
+| `support_edge_normal_force_initial <index> <a_0> <a_1>` | Preload of the support, `a_0 + a_1 * y` in 2D and `a_0 + a_1 * z` in 3D. |
+| `support_edge_normal_time <index> <t_1> <f_1> <t_2> <f_2> ...` | Time diagram that multiplies the support force, in the format of `force_time`. |
+| `support_edge_normal_plasti_tension <index> <switch>` | `-yes` opens the support when it is in tension: all forces of the side become zero. |
+| `support_edge_normal_plasti_tension_double <index> <value>` | Maximum tensile force of the support. |
+| `support_edge_normal_plasti_compression <index> <value> <factor>` | Compression floor and a factor on the tangential force. |
+| `support_edge_normal_plasti_friction <index> <cohesion> <mu>` | Coulomb limit `cohesion + mu * |S|` on the tangential force. |
+| `support_edge_normal_plasti_residual_stiffness <index> <factor>` | Fraction of the elastic stiffness added to the matrix for stability. |
+
+The control records:
+
+| Record | Meaning |
+|---|---|
+| `control_support_edge_normal_damping_apply <control index> <switch>` | `-no` neglects the damping records of the support. Default `-yes`. |
+| `control_support_edge_normal_stiffness_freeze <control index> <switch>` | `-yes` freezes the stiffness forces of the supports at the end of the control index; `-no` releases them at the end of its index. |
 
 ## Example
 
-A 1x1 column on springs (k_n = 500), pushed with F = 1: the top
-deflects F·L/(E·A) + F/(k·L) = 1/1000 + 1/500 = 3e-3 (test
-`tsup_solve`); with prescribed displacements on the supported nodes
-the nodal force is exactly k·u·L/2 per corner node (test
-`tsup_winkler`) and k·u·A/4 per face corner in 3D (test `tsup_3d`).
+A column of one `-quad4` element of unit size stands on a support of normal stiffness 500 along its bottom edge. The top nodes are loaded with 0.5 each downward:
 
-## Pending (next lots)
+```tochnog
+echo -no
+number_of_space_dimensions 2
+derivatives
+materi_velocity
+materi_velocity_integrated
+materi_displacement
+materi_strain_total
+materi_stress
+end_initia
+options_mesh -fixed_in_space -fixed_in_space
+options_convection -no
+options_inertia -no
+node 1  0. 0.
+node 2  1. 0.
+node 3  0. 1.
+node 4  1. 1.
+element 1  -quad4 1 2 3 4
+group_type 0  -materi
+group_materi_elasti_young 0  1000.
+group_materi_elasti_poisson 0  0.
+group_materi_memory 0  -total_linear
+node_support_edge_normal_force 1  0. 0.
+node_support_edge_normal_force 2  0. 0.
+support_edge_normal 1  500. 0.
+support_edge_normal_geometry 1  1 2
+support_edge_normal_element_side 1  1 1
+bounda_dof 0  1 -velx
+bounda_dof 1  2 -velx
+bounda_time 0  0. 0. 100. 0.
+bounda_time 1  0. 0. 100. 0.
+bounda_force 2  3 -vely
+bounda_force 3  4 -vely
+bounda_time 2  0. -0.5 100. -0.5
+bounda_time 3  0. -0.5 100. -0.5
+control_timestep 1  1. 1.0
+end_data
+```
 
-`_damping` / `_damping_automatic` / `_damping_automatic_apparent`
-(absorbing boundaries), `_density`, `_factor`, `_force_initial`,
-`_time`, and the plasticity family (`_plasti_compression`,
-`_plasti_tension`, `_plasti_tension_double`, `_plasti_friction`,
-`_plasti_residual_stiffness`, `node_support_edge_normal_plasti_tension_status`).
+The top nodes move down by `F*L/(E*A) + F/(k*L)` = 1/1000 + 1/500 = 3.e-3, and `node_support_edge_normal_force` at both bottom nodes is `0 0.5` in the database: each support node carries half of the total load of 1.
 
-## Damping, density, factor, force_initial, time (6.1068-6.1071, 6.1075-6.1076, 6.1084)
+## Output
 
-| record | meaning | notes |
-|---|---|---|
-| `support_edge_normal_damping <i> c_n c_t` | viscous dampers at the edge (6.1068) | per unit length (2D) / area (3D); sign: with `n` the outward side normal, the viscous force opposes `v` along `−n` and `−t` |
-| `support_edge_normal_damping_automatic <i> sw` | compute the damping from the attached group (6.1069) | `c_n = sqrt(ρ·Eoed)`, `c_t = 0.25·sqrt(ρ·G)` with `Eoed = (1−ν)E/((1+ν)(1−2ν))`, `G = E/(2(1+ν))`; requires `group_materi_density > 0` |
-| `support_edge_normal_damping_automatic_apparent <i> sw` | as `_automatic` but using the apparent moduli from the current nodal state (6.1070) | for elastic behavior identical to the nominal values; guards fall back to nominal when the current strain is too small |
-| `support_edge_normal_density <i> d_n d_t` | distributed mass at the edge (6.1071) | the inertia force opposes `a = (v_new − v_old)/dt`; small effect unless the velocities change |
-| `support_edge_normal_factor <i> a0 a1 ...` | polynomial scaling in space of the STIFFNESSES only (6.1075) | the same helper as `force_factor`; the time diagram (next) scales the FORCE, not the stiffness |
-| `support_edge_normal_force_initial <i> a0 a1` | a0 + a1·(y in 2D, z in 3D) of pre-existing compression in the support (6.1076) | the reaction pushes the element even at zero displacement; useful for at-rest earth pressure on a wall |
-| `support_edge_normal_time <i> t f t f ...` | time diagram multiplier for the support force (6.1084) | same format as `force_time`; applies to the total support force |
+Both output records must be declared in the input, one record per node:
 
-| record | meaning |
-|---|---|
-| `control_support_edge_normal_damping_apply <i> sw` | -no neglects every `support_edge_normal_damping`/`_automatic`/`_automatic_apparent` record (6.380) |
-| `control_support_edge_normal_stiffness_freeze <i> sw` | freeze the stiffness FORCES of the supports at their present value (6.381; e.g. impose gravity with stiffness, then absorb vibrations with damping only) | `-yes` at index i does not act during i: at the END of i the stiffness forces `k u` (normal and tangential) are frozen for the following indices, which then use them instead of `k u` (damping and density stay active). A later `-yes` captures them again at the end of its index; a record at index 0 freezes them before the first step (zero forces). `-no` releases them at the end of its index. Put `-yes` on the gravity index and run the vibration index after it. |
+- `node_support_edge_normal_force <node> <fx> <fy> [<fz>]`: the consistent nodal support force of the node, summed over the elements that share it. The program zeroes it before every assembly by `element_loop()` in `elem.cc` and fills it in `area()`; the last assembly of the time step is the value in the database. It is filled also with more than one thread.
+- `node_support_edge_normal_plasti_tension_status <node> <value>`: `0` when the support of the node is closed, `1` when the tension gap of `support_edge_normal_plasti_tension -yes` opened at the node.
 
-## Plasticity (6.1079-6.1083)
+## Notes
 
-Partial in the GNU (the records are parsed and accepted by the
-parser, the behavior caps are documented for a future cleanup pass):
-the `*_plasti_tension` (`-yes` opens a gap when the support is in
-tension), `*_plasti_tension_double` (caps the tension), `*_plasti_
-compression` (compression floor + tangential factor), `*_plasti_
-friction` (Coulomb c + μ·|F_n| on the tangential force), `*_plasti_
-residual_stiffness` (a fraction of the original elastic stiffness
-kept in the element matrix for stability), and the output
-`node_support_edge_normal_plasti_tension_status` (status of a node:
-opened/closed).
-
-## Iteration matrix with damping and density (2026-10-06, audit K17)
-
-The support also enters the iteration matrix with its damping and density:
-per unit length/area, `k*dt + c + d/dt` along the normal and the tangent
-(the unknown is the velocity; `u = u_old + v*dt`, `a = (v - v_old)/dt`).
-The converged state is the same as before; what changes is that a stiff
-damper now converges. Example: the Professional test
-`support_edge_normal_3` (k = c = 1e6, dt = 1e-3, so the damper is 1000
-times the stiffness term) gives node 1 disy 5.00998e-4 as the Professional
-02-08-2026; before this change the GNU diverged (disy 124.75, run aborted).
-Own test: `validation-suite/test-2026/support_edge_normal_damping_tangent1.dat`.
+- The model needs `materi_displacement`: the support force is computed from the total displacements. Without it the run stops with `Error: support_edge_normal needs materi_displacement (the support force is computed from total displacements)` from `area()` in `area.cc`.
+- The force of a node of the side is `w * A * f` with `w * A` the line or area weight of the node, `S = k_n u_n + c_n v_n + d_n a_n + f0` positive in compression, the normal part `-S * n`, and the tangential part from the tangential displacement, velocity and acceleration with the tangential coefficients. The velocity is the unknown of the solve, so the matrix receives the consistent stiffness `dt * integral( k_n n n + k_t (I - n n) ) N_i N_j`, the damper `c` and the mass `d / dt`.
+- The automatic damping coefficients are `c_n = sqrt(rho * Eoed)` and `c_t = 0.25 * sqrt(rho * G)` with `Eoed = (1 - nu) E / ((1 + nu)(1 - 2 nu))` and `G = E / (2 (1 + nu))`, from the material of the element group. The record needs `group_materi_density` greater than zero on that group; the program warns and applies no damping otherwise. The `_apparent` variant replaces `E` by the current nodal stress over strain along the last axis when that value is positive and below `E`.
+- `support_edge_normal_factor` scales the stiffnesses only, not the force and not the damper and mass. The time diagram `support_edge_normal_time` multiplies the total support force.
+- `support_edge_normal_plasti_residual_stiffness`: the factor is in [0,1] and adds that fraction of the elastic stiffness to the matrix. When the record is absent no extra stiffness is added. The two values of `support_edge_normal_plasti_friction` are cohesion first and friction coefficient second; the record of the slide family, [slide_plasti_friction](slide_plasti_friction.md), takes the friction angle first and the cohesion second.
+- `control_support_edge_normal_stiffness_freeze`: a `-yes` at control index `i` has no effect during index `i`; at the end of index `i` the current displacements are captured and the following indices use the stiffness forces of that captured state instead of `k u`, while the damper and the mass stay active. A later `-yes` captures again, `-no` releases the forces at the end of its own index, and a record at index 0 captures before the first time step. The record needs `materi_displacement`.
 
 ## Differences with the Professional version
 
-- **`control_support_edge_normal_stiffness_freeze -no`** (class D,
-  SUPPORT-FREEZE-NO): Tochnog GNU releases the frozen forces at the end of
-  the `-no` index; the Professional 02-08-2026 ignores `-no` and keeps them
-  frozen until a later `-yes`. The other freeze cases equal the
-  Professional (C38, 2026-11-26).
-  Index: [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
+- `control_support_edge_normal_stiffness_freeze` with `-no`: the GNU program releases the frozen stiffness forces at the end of the `-no` index, while the Professional ignores `-no` and keeps them frozen until a later `-yes`. The difference is recorded as `SUPPORT-FREEZE-NO` in [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md). The other cases of the freeze record agree with the Professional.
+
+## See also
+
+- [bounda_dof](bounda_dof.md)
+- [force_point](force_point.md)
+- [slide_plasti_friction](slide_plasti_friction.md)
+
+## History
+
+The stiffness records and their companions came first, then the damping, mass, factor, preload and time records, then the plasticity records and the two control records. The forces are accumulated also when the calculation runs on more than one thread.
