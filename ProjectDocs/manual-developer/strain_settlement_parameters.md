@@ -5,7 +5,9 @@
 - **Función**: `strain_settlement_creep()` in `materi.cc`. Called at the end
   of `set_deften_etc()`: adds the creep strain increment to `inc_ept` and
   updates `new_ept = old_ept + inc_ept`. Vertical component (y in 2D = index
-  [4], z in 3D = index [8]); horizontal components scaled by `lateral_factor`.
+  [4], z in 3D = index [8]), added once; horizontal components (xx; xx and yy in
+  3D) scaled by `lateral_factor`. The vertical double count in 3D and the
+  lateral term on yy in 2D were removed on 2026-12-26 (backlog C228).
 - **Keywords** (data_class CONTROL, index 0) in `database.cc`:
   `strain_settlement_parameters` (DOUBLE 6), `_element_group` (INTEGER
   variable), `strain_settlement_diagram` (DOUBLE variable),
@@ -21,6 +23,9 @@
 
 ## Validación
 
+- `strain_settle_3d` (hex8, lateral 0.5) and `strain_settle_lat2d` (quad4,
+  lateral 0.5): the vertical displacement of the top is -0.000263, the same as
+  `strain_settle`; before C228 they gave -0.000526 and -0.000395.
 - `strain_settle`: quad4 con creep (Ar=0.01, t_plus=1, t_ref=1, n=1) → disy
   del nodo superior ≈ -0.000263 (el creep comprime la columna; sin el record
   disy=0).

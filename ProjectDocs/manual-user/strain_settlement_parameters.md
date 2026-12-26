@@ -85,13 +85,10 @@ produced by the creep law; without the record it is 0.
 
 ## Notes
 
-- **The vertical creep is added twice in the three-dimensional case, and a lateral factor also lands on the
-  vertical component in two dimensions.** The vertical increment is added to the vertical strain component, and the
-  lateral term is then added to that same component as well. In a three-dimensional model the vertical component
-  receives the increment twice, so the vertical creep is double. In a two-dimensional model the vertical component
-  is the y component and receives `deps * (1 + lateral_factor)`. The horizontal components receive
-  `lateral_factor * deps` as intended. With `lateral_factor = 0` in two dimensions, as in the example, the vertical
-  creep is applied once. This is a known defect of the implementation.
+- Each step adds the creep increment once to the vertical strain component (y in two dimensions, z in three)
+  and `lateral_factor` times the increment to each horizontal component (x in two dimensions, x and y in three).
+  Before 2026-12-26 the vertical component received the increment twice in three dimensions and
+  `deps * (1 + lateral_factor)` in two dimensions (backlog C228); see `## History`.
 - The accumulated creep is carried by the total strain dof, so `materi_strain_total` must be initialized for the
   creep to accumulate over the steps.
 - The time since activation is taken from the first value of `mesh_activate_gravity_time` when that record is
@@ -123,3 +120,6 @@ concerned.
 
 - The creep law, the group record and the diagram dependence were validated with the inputs `strain_settle` and
   `strain_settle_diag` (2026-08-18).
+- 2026-12-26 (C228): the vertical creep increment is added once; the three-dimensional double count and the
+  two-dimensional lateral term on the vertical component were removed. Guarded by the suite inputs
+  `strain_settle_3d` and `strain_settle_lat2d`.

@@ -2103,13 +2103,12 @@ void strain_settlement_creep( long int element, long int gr, long int nnol,
   deps = eps - eps_old;
   if ( deps==0. ) return;
 
-  // add the creep increment to the vertical component (y in 2D, z in 3D)
-  // and the lateral components
+  // add the creep increment once to the vertical component (y in 2D, z in
+  // 3D) and the lateral factor to the horizontal ones (x; x and y in 3D)
   long int vc = ( ini.ndim==3 ) ? 8 : 4;   // vertical index in 3x3 row-major
   inc_ept[vc] += deps;
-  if ( ini.ndim>=1 ) inc_ept[0] += lateral * deps;          // xx
-  if ( ini.ndim>=2 ) inc_ept[4] += lateral * deps;          // yy (2D: both lateral)
-  if ( ini.ndim==3 ) inc_ept[8] += deps;                    // zz (already vertical)
+  inc_ept[0] += lateral * deps;                             // xx
+  if ( ini.ndim==3 ) inc_ept[4] += lateral * deps;          // yy (3D horizontal)
 }
 
 // strain_volume_* (manual Professional 6.1062-6.1066, F5 T5 U8).
