@@ -57,6 +57,8 @@ reset_value_linear
 mesh_act_grav
 mesh_act_grav2
 strain_settle
+strain_settle_3d
+strain_settle_lat2d
 strain_settle_diag
 contact
 contact_block
