@@ -2,3 +2,5 @@
 # One extended regex per line (paths as printed by output_baseline.sh compare), then "# reason".
 ^test-2026/mesh_rotate_force_error1/files/mesh_rotate_force_error1_rotate3d\.dat$  # C lost the unflushed ofstream at std::exit; C++ writes it (P3.8)
 ^test-2026/mesh_rotate_sweep_error1/files/mesh_rotate_sweep_error1_rotate3d_mesh\.dat$  # same, partial 3D mesh generated before the error (P3.8)
+^test-2014/creset_geom/files/creset_geom\.dbs$  # C229: node_rhside of hisv0 is exactly 0 instead of 1e-16 round-off; node_dof identical (L27)
+^test-2026/plasti_apply3/files/plasti_apply3\.dbs$  # C229: node_rhside hisv column exactly 0 instead of 1e-13 round-off, one x residual 2.5e-14 -> 5e-14; node_dof identical (L27)
