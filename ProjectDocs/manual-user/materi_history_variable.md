@@ -90,13 +90,12 @@ with `-yes`.
 
 ## Notes
 
-- The dofs are not held at their initial value when the integration-point
-  state handling is on (the default, `global_element_dof_apply -yes`): without
-  a routine that writes them, the nodal value grows at every step (in the bar
-  of the example, starting from 5, the nodal values of the first three steps
-  are 20, 35 and 50). With `global_element_dof_apply -no` the values keep
-  their initial value, as in the example. A group routine that assigns
-  `new_hisv` replaces the stored value at every integration point.
+- A variable that no routine writes keeps its value at every step, with the
+  integration-point state handling on (the default, `global_element_dof_apply
+  -yes`) or off. With it on, the integration-point value starts at zero
+  (`global_element_dof_from_node_dof -no`, the default), so `element_intpnt_dof`
+  shows 0 while the `node_dof` value keeps the initial value. A group routine
+  that assigns `new_hisv` replaces the stored value at every integration point.
 - The entry shares its dof block with the per-model history entries listed
   above: a second history initialization in the same input replaces the dof
   index of the first, so declare only one. The bonded-soil Cam clay history
@@ -119,3 +118,9 @@ No known differences in behaviour. The GNU stores and prints the record as
 - [materi_plasti_diprisco_history](materi_plasti_diprisco_history.md)
 - [materi_plasti_hypo_history](materi_plasti_hypo_history.md)
 - [materi_plasti_camclay_history](materi_plasti_camclay_history.md)
+
+## History
+
+- 2026-12-26 (C229): with `global_element_dof_apply -yes` an unwritten variable no
+  longer grows at every step (before, 5 became 20, 35 and 50 in the example bar).
+  Guarded by the suite inputs `hisv_keep_yes` and `hisv_keep_no`.
