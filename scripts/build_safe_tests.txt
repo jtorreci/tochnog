@@ -63,6 +63,9 @@ strain_settle_lat2d
 strain_settle_diag
 hisv_keep_yes
 hisv_keep_no
+failure_group_reset
+failure_delete0_1d
+failure_delete_all_1d
 contact
 contact_block
 contact_ctrl_apply

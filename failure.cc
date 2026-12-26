@@ -86,21 +86,30 @@ void failure( double time_current )
             db_get( ELEMENT_GROUP, element, &element_group, ldum );
           else
             element_group = 0;
+          // C230: the criterion value and its threshold belong to this
+          // element; without a reset an element whose group has no failure
+          // record reused the previous element's value and failed with it.
+          long int criterion = 0;
+          tmp = 0.;
           if ( get_group_data( GROUP_MATERI_FAILURE_PLASTI_KAPPA, 
               element_group, element,
               average_node_dof, dval, ldum, GET_IF_EXISTS ) ) {
+            criterion = 1;
             tmp = scalar_dabs( average_node_dof[ini.kap_indx] );
           }
           if ( get_group_data( GROUP_MATERI_FAILURE_DAMAGE, element_group, 
               element, average_node_dof, dval, ldum, GET_IF_EXISTS ) ) {
+            criterion = 1;
             tmp = scalar_dabs( average_node_dof[ini.dam_indx] );
           }
           if ( get_group_data( GROUP_MATERI_FAILURE_VOIDFRACTION, element_group, 
               element, average_node_dof, dval, ldum, GET_IF_EXISTS ) ) {
+            criterion = 1;
             tmp = scalar_dabs( average_node_dof[ini.void_indx] );
           }
           if ( get_group_data( GROUP_MATERI_FAILURE_CRUCHING, element_group, 
               element, average_node_dof, dval, ldum, GET_IF_EXISTS ) ) {
+            criterion = 1;
             for ( idim=0; idim<MDIM; idim++ ) {
               for ( jdim=0; jdim<MDIM; jdim++ ) {
                 indx = idim*MDIM + jdim;
@@ -114,6 +123,7 @@ void failure( double time_current )
           }
           if ( get_group_data( GROUP_MATERI_FAILURE_RUPTURE, element_group, 
               element, average_node_dof, dval, ldum, GET_IF_EXISTS ) ) {
+            criterion = 1;
             for ( idim=0; idim<MDIM; idim++ ) {
               for ( jdim=0; jdim<MDIM; jdim++ ) {
                 indx = idim*MDIM + jdim;
@@ -127,7 +137,7 @@ void failure( double time_current )
           }
           threshold = dval[0];
           delete_time = dval[1];
-          if ( !failure_off && tmp>threshold && 
+          if ( criterion && !failure_off && tmp>threshold && 
                !db_active_index( ELEMENT_DELETE_TIMES, element, VERSION_NORMAL ) ) {
             if ( print_failure==-YES ) pri( "Failure for element ", element );
             element_delete_times[0] = time_current;
@@ -138,7 +148,10 @@ void failure( double time_current )
           if ( db_active_index( ELEMENT_DELETE_TIMES, element, VERSION_NORMAL ) ) {
             db_get( ELEMENT_DELETE_TIMES, element, element_delete_times, 
               ldum );
-            if ( time_current>element_delete_times[1] ) {
+            // C230: delete_time 0 gives a zero-width window; deleting at
+            // once avoids the 0/0 factor below (NaN in the remaining dofs)
+            if ( time_current>element_delete_times[1] ||
+                 element_delete_times[1]<=element_delete_times[0] ) {
               delete_element( element, VERSION_NORMAL );
               any_element_deleted = 1;
             }

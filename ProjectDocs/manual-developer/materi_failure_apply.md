@@ -18,6 +18,21 @@
   Before this change `control_materi_failure_apply -no` froze damage and
   did not touch the failure criteria, the opposite of the Professional.
 
+## Per-element criterion and deletion (C230, 2026-12-26)
+
+- `failure()` (`failure.cc`) resets the criterion value and a `criterion` flag
+  for every element; before, `tmp`, `threshold` and `delete_time` kept the
+  previous element's values, so an element of a group without a failure record
+  failed with its neighbour.
+- A zero-width window (`delete_time` 0) deletes the element at once; the
+  factor branch computed 1 - 0/0 and stored NaN.
+- `top.cc` keeps the element matrix record length at least 1: with every
+  element deleted `mnol` is 0, and a zero length left `element_matrix_values` /
+  `_unknowns` indexed without storage (null read in `db_active_index()` from
+  `parallel_contact()`).
+- Suite inputs: `failure_group_reset`, `failure_delete0_1d`,
+  `failure_delete_all_1d`.
+
 ## Verification (Professional binary 02-08-2026 as oracle)
 
 No Professional distribution test uses the failure switches. Own model:
