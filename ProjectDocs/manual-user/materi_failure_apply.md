@@ -103,11 +103,10 @@ created and no element is deleted.
   independent switches (`materi_damage_apply` for damage).
 - `control_materi_failure_apply` takes an index. Its unindexed form is an
   input error; use `materi_failure_apply -no` for the global switch.
-- In the reference build, a one-dimensional `-bar2` model in which a failed
-  element is deleted in the same step (`delete_time` 0) stops with a
-  segmentation fault; with a later `delete_time` the same bar runs to the end.
-  The two-element `-quad4` model of the example deletes element 1 without
-  error.
+- Each element is checked against the failure criterion of its own group; an
+  element whose group has no failure record never fails. A failed element with
+  `delete_time` 0 is deleted in the step it fails, and a model whose elements
+  are all deleted runs on without elements.
 
 ## Differences with the Professional version
 
@@ -124,3 +123,11 @@ created and no element is deleted.
 - [group_materi_failure_crunching](group_materi_failure_crunching.md)
 - [group_materi_failure_void_fraction](group_materi_failure_void_fraction.md)
 - [materi_damage_apply](materi_damage_apply.md)
+
+## History
+
+- 2026-12-26 (C230): an element of a group without a failure record no longer
+  takes the criterion value of the element checked before it, `delete_time` 0
+  deletes at once instead of storing a 0/0 factor, and deleting every element
+  no longer stops with a segmentation fault. Guarded by the suite inputs
+  `failure_group_reset`, `failure_delete0_1d` and `failure_delete_all_1d`.

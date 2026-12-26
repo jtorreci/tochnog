@@ -334,6 +334,8 @@ rm -f validation-suite/test-2014/sig??.* validation-suite/test-2014/coord_?.* \
 # + mesh_act_grav/mesh_act_grav2 (mesh_activate_gravity_time, método 1 y 2)
 # + strain_settle/strain_settle_diag (strain_settlement_parameters/_diagram)
 # + strain_settle_3d/strain_settle_lat2d (C228: vertical creep added once)
+# + failure_group_reset/failure_delete0_1d/failure_delete_all_1d (C230: per-element
+#   failure criterion, zero delete_time, every element deleted)
 # + contact (familia contact_*: apply, penalty, plasti_friction, target).
 # + groundflow_consolidate_off (groundflow_consolidation_apply -no: omite el
 #   termino de divergencia material; presion queda 0 frente a 1.67 con default).
