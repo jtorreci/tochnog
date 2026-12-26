@@ -33,7 +33,8 @@
 - `mesh.cc` `mesh_activate_gravity_factor()` rewritten with three static
   helpers: `mesh_activate_gravity_selected(index, ...)` (selection
   records of one index; none = all), `mesh_activate_gravity_vertical()`
-  (y in 2D, z in 3D, from `NODE_START_REFINED`), and
+  (the last coordinate: x in 1D, y in 2D, z in 3D, from `NODE_START_REFINED`;
+  1D read index 1 before C231, 2026-12-26), and
   `mesh_activate_gravity_range(index, zmin, zmax)` (vertical range of the
   selected elements, cached per index and per (time_current, dtime,
   max element)). The first index whose selection contains the element
