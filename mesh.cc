@@ -1572,12 +1572,13 @@ static long int mesh_activate_gravity_selected( long int index,
   return !any;
 }
 
-// vertical coordinate of a node in the start geometry
+// vertical coordinate of a node in the start geometry: the last coordinate
+// (x in 1D, y in 2D, z in 3D; C231: 1D read index 1, past the coordinate)
 static double mesh_activate_gravity_vertical( long int inod )
 
 {
   auto &ini = tn::current_run().init;
-  long int vdim = ( ini.ndim==3 ) ? 2 : 1;
+  long int vdim = ini.ndim - 1;
   if ( db_active_index( NODE_START_REFINED, inod, VERSION_NORMAL ) )
     return db_dbl( NODE_START_REFINED, inod, VERSION_NORMAL )[vdim];
   return db_dbl( NODE, inod, VERSION_NORMAL )[vdim];
