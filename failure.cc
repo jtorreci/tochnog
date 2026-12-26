@@ -148,7 +148,10 @@ void failure( double time_current )
           if ( db_active_index( ELEMENT_DELETE_TIMES, element, VERSION_NORMAL ) ) {
             db_get( ELEMENT_DELETE_TIMES, element, element_delete_times, 
               ldum );
-            if ( time_current>element_delete_times[1] ) {
+            // C230: delete_time 0 gives a zero-width window; deleting at
+            // once avoids the 0/0 factor below (NaN in the remaining dofs)
+            if ( time_current>element_delete_times[1] ||
+                 element_delete_times[1]<=element_delete_times[0] ) {
               delete_element( element, VERSION_NORMAL );
               any_element_deleted = 1;
             }
