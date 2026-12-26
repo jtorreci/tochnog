@@ -424,11 +424,17 @@ void materi( long int element, long int gr, long int name, long int nnol,
     }
   }
 
+  // C229: with the integration-point states on (-yes) old_hisv is the
+  // stored point value and new_unknowns the value interpolated from the
+  // nodes; a variable that no routine writes must keep old_hisv, otherwise
+  // every element evaluation adds (node - point) to the node. The slot of
+  // variable i is hisv_indx + i*nder, as in the write below.
   if ( ini.materi_history_variables ) {
     for ( i=0; i<ini.materi_history_variables; i++ ) {
-      iuknwn = ini.hisv_indx + i;
+      iuknwn = ini.hisv_indx + i*ini.nder;
       old_hisv[i] = old_unknowns[iuknwn];
-      new_hisv[i] = new_unknowns[iuknwn];
+      new_hisv[i] = ( ini.options_element_dof==-YES ) ? old_hisv[i] :
+        new_unknowns[iuknwn];
     }
   }
   if ( ini.materi_plasti_kappa ) {
