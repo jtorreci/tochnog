@@ -49,7 +49,7 @@ All records are indexed. The index of `mesh_activate_gravity_time` is the key of
 | `mesh_activate_gravity_time_strain_settlement`: `-yes` or `-no` | Registered for the settlement combination; no routine reads it, so it has no effect. | none |
 | `control_mesh_activate_gravity_apply`: `item_n` | Registered list of control items; no routine reads it, so it has no effect. | none |
 
-The vertical coordinate is y in a two-dimensional model and z in a three-dimensional model, taken from `node_start_refined` when the node has it and from `node` otherwise. The vertical extent used for the interpolation is the smallest and largest vertical coordinate of the nodes of all elements selected by the index. For an element with lowest coordinate `z_lo` and highest `z_hi`, its start and end times are
+The vertical coordinate is x in a one-dimensional model, y in a two-dimensional model and z in a three-dimensional model, taken from `node_start_refined` when the node has it and from `node` otherwise. The vertical extent used for the interpolation is the smallest and largest vertical coordinate of the nodes of all elements selected by the index. For an element with lowest coordinate `z_lo` and highest `z_hi`, its start and end times are
 
 `time_start + (time_end - time_start) * (z_lo - z_min) / (z_max - z_min)` and `time_start + (time_end - time_start) * (z_hi - z_min) / (z_max - z_min)`.
 
@@ -124,3 +124,6 @@ No known differences.
 ## History
 
 The family was aligned with the manual and the Professional binary on 2026-10-10 (F4 T8): indexed records, bottom-to-top interpolation, `-method2` as default and the stiffness factor. `-method1` taking the element out of the calculation, the strict start-time comparison and the macro coordinate rounding followed on 2026-12-06.
+
+- 2026-12-26 (C231): a one-dimensional model uses x as the vertical coordinate; before, it read a coordinate the
+  model does not have and every element got the whole window. Guarded by the suite input `mesh_act_grav_1d`.

@@ -1,0 +1,23 @@
+echo -no
+number_of_space_dimensions 1
+materi_velocity
+materi_displacement
+materi_stress
+end_initia
+node  1  0
+node  2  1
+node  3  2
+element  1  -bar2 1 2
+element  2  -bar2 2 3
+group_type  0  -materi
+group_materi_density  0  1
+group_materi_elasti_young  0  1000
+group_materi_memory  0  -total_linear
+force_gravity  -10
+bounda_dof  0  1 -velx
+bounda_time  0  0
+mesh_activate_gravity_time  0  0 1
+control_timestep  0  0.1 0.5
+target_item  1  -node_dof 3 -disx
+target_value  1  -0.005 1.e-6
+end_data
