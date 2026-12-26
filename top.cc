@@ -1507,6 +1507,10 @@ void step_start( long int task, long int options_solver[], double dtime, double 
         }
       }
       length = mnol*ini.nprinc*mnol*ini.nprinc;
+      // C230: with every element deleted mnol is 0; a zero record length
+      // leaves the element matrix records indexed but without storage, and
+      // the next db_active_index() on them reads a null pointer.
+      if ( length<1 ) length = 1;
       if ( db_get_if_exists( OPTIONS_MATRIX_LENGTH, 0, &options_matrix_length, ldum ) ) length = options_matrix_length;
       db_get_if_exists( OPTIONS_MATRIX_GROUP, 0, &options_matrix_group, ldum );
       ini.eigen_active = 0;
